@@ -24,13 +24,14 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px so
 header b{font-size:23px;font-weight:800;letter-spacing:-.04em;margin-right:auto}nav{display:flex;gap:20px;overflow-x:auto}nav a{flex:none;text-decoration:none;font-weight:500;padding:10px 0}nav a:hover{color:var(--ember)}
 @media(max-width:560px){header{flex-wrap:wrap;gap:0 12px}nav{width:100%}}
 </style>
-<header><b>Krutez</b><nav aria-label="Main"><a href="#transfers">Transfers</a><a href="#wallets">Wallets</a><a href="#agents">Agents</a><a href="#whitepaper">Whitepaper</a><a href="#token">Token</a></nav></header>
+<header><b>Krutez</b><nav aria-label="Main"><a href="#transfers">Transfers</a><a href="#wallets">Wallets</a><a href="#agents">Agents</a><a href="#pricing">Pricing</a><a href="#whitepaper">Whitepaper</a><a href="#token">Token</a><a href="#faq">FAQ</a></nav></header>
 
 <style>
 #transfers{padding-top:34px}.head{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px 40px;align-items:end;margin-bottom:18px}.head p{margin:0 0 14px}
 #plot{display:block;width:100%;height:340px;background:var(--coal);border-radius:8px 8px 0 0}#plot text{fill:#bab7b0;font-size:13px}#plot .big{fill:#fff;font-weight:700}
 .bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:var(--coal);color:#eceae5;padding:12px 16px;border-top:1px solid #4b4945}.bar label{display:flex;gap:8px;align-items:center}.bar select{width:auto;margin:0}.bar #state{margin-right:auto;font-size:14px}
 #feed{list-style:none;margin:0;padding:0;background:var(--pale);border-radius:0 0 8px 8px}#feed li{display:grid;grid-template-columns:130px minmax(0,1fr) auto;gap:4px 16px;padding:11px 16px;border-top:1px solid var(--line);align-items:baseline}#feed b{font-variant-numeric:tabular-nums}#feed .w b{color:var(--ember)}#feed span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#feed .id{min-height:0;padding:2px 0;background:none;color:inherit;font-weight:400;text-decoration:underline}#feed .id:hover{color:var(--ember)}
 @media(max-width:700px){.head{grid-template-columns:minmax(0,1fr)}#feed li{grid-template-columns:105px minmax(0,1fr) auto;gap:4px 10px;font-size:15px}}
 </style>
 <section class="band" id="transfers">
@@ -67,7 +68,18 @@ header b{font-size:23px;font-weight:800;letter-spacing:-.04em;margin-right:auto}
 <div class="two"><label for="acool">Minutes between alerts<input id="acool" type="number" min="0" max="1440" value="1" required></label><label for="ahook">Discord webhook (optional)<input id="ahook" type="url" placeholder="https://"></label></div>
 <div class="row"><button class="btnhot">Start agent</button><button type="button" class="alt" id="notif">Allow browser alerts</button></div><p class="small" id="amsg" role="status"></p></form></div>
 <div><h3>Your agents</h3><ul id="alist"></ul><h3>Alerts</h3><ul id="alerts"></ul></div></div>
-<div id="ask"><h3>Ask the AI analyst</h3><p>It reads the transfers, agents and alerts on this page and answers from them.</p><form id="askform" class="wform" style="max-width:760px"><input id="q" aria-label="Question for the analyst" value="What stands out in the last hour?"><button class="btnhot">Ask</button></form><div id="answer" aria-live="polite"></div></div></section>
+<div id="ask" hidden><h3>Ask the AI analyst</h3><p>It reads the transfers, agents and alerts on this page and answers from them.</p><form id="askform" class="wform" style="max-width:760px"><input id="q" aria-label="Question for the analyst" value="What stands out in the last hour?"><button class="btnhot">Ask</button></form><div id="answer" aria-live="polite"></div></div></section>
+
+<style>
+#pricing{background:var(--pale)}.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:26px 0 44px}.plans>div{background:var(--bg);padding:24px;display:flex;flex-direction:column}.plans>div:nth-child(2){background:var(--coal);color:#eceae5}.plans strong{font-size:42px;line-height:1.1;letter-spacing:-.03em}.plans ul{margin:14px 0 0;padding-left:18px}.plans li{margin-bottom:6px}
+.earn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px}.earn p{margin:0}
+@media(max-width:800px){.plans{grid-template-columns:minmax(0,1fr)}.earn{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.earn{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="pricing"><h2>Free to watch, paid to automate</h2><p>Everything on the site today is free. Pro and Business are planned, and their prices may change before they open.</p>
+<div class="plans"><div><h3>Free</h3><strong>$0</strong>Available now<ul><li>Large transfer feed</li><li>Wallet status checks</li><li>Agents while the page is open</li><li>Browser and Discord alerts</li></ul></div>
+<div><h3>Pro</h3><strong>$19</strong>a month, planned<ul><li>Agents that run day and night</li><li>Telegram and email alerts</li><li>AI analyst</li><li>One year of transfer history</li></ul></div>
+<div><h3>Business</h3><strong>$99</strong>a month, planned<ul><li>Everything in Pro</li><li>Shared agents for a team</li><li>Data access for your own software</li><li>Higher limits and full history</li></ul></div></div>
+<h2>How Krutez makes money</h2><div class="earn"><div><h3>Subscriptions</h3><p>The main income: monthly Pro and Business plans.</p></div><div><h3>Data access</h3><p>Companies that need more than the Business limits would pay by usage.</p></div><div><h3>Agent templates</h3><p>Builders would sell their agents to other users. Krutez would keep 15% and the builder 85%.</p></div><div><h3>Where it goes</h3><p>Servers, Bitcoin data, AI costs, security audits and the team. Krutez takes no cut of trades, because it places none.</p></div></div></section>
 
 <style>
 .paper{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:40px}.paper article{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 36px}.paper article p{margin:0}.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:40px}.steps div{background:var(--pale);padding:18px}.risk{margin-top:30px;padding:22px;background:var(--coal);color:#eceae5;border-radius:8px}.risk p{max-width:90ch;margin:0}
@@ -75,10 +87,12 @@ header b{font-size:23px;font-weight:800;letter-spacing:-.04em;margin-right:auto}
 </style>
 <section class="band" id="whitepaper"><div class="paper"><div><h2>Krutez whitepaper</h2><p>Draft 0.1, December 2026. Bitcoin's ledger is public, but most people can't read it in time to act. Krutez turns it into signals anyone can set up and check.</p></div><article>
 <div><h3>The problem</h3><p>Large transfers are visible to everyone and noticed by few. Explorers answer questions one transaction at a time, and alert channels choose the thresholds for you.</p></div>
-<div><h3>Transfer detection</h3><p>New transactions and blocks are read from a Bitcoin data provider, deduplicated by transaction ID, and ranked by total output. Filtering out change and internal exchange moves is planned.</p></div>
+<div><h3>Transfer detection</h3><p>New transactions and blocks are read from the Bitcoin network through an outside data provider, deduplicated by transaction ID, and ranked by total output. Filtering out change and internal exchange moves is planned.</p></div>
 <div><h3>Wallet life status</h3><p>Status depends on the last spend, never the last receipt. When a busy history is only partly scanned, Krutez reports the minimum time since a spend.</p></div>
 <div><h3>Agents</h3><p>An agent is a trigger, a limit, a pause between alerts and a destination. The rule fires the alert, so the same event always gives the same result. AI explains events and never decides whether one happened.</p></div>
 <div><h3>Custody and privacy</h3><p>Krutez reads public data only. It needs no private keys, holds no funds and places no trades. In this version, agents are stored in the user's own browser.</p></div>
+<div><h3>Business model</h3><p>Tracking is free. Revenue would come from subscriptions, data access for businesses and a fee on paid agent templates. <a href="#pricing">See planned pricing</a>.</p></div>
+<div><h3>AI</h3><p>Today a written sentence is turned into agent settings by fixed rules. An AI analyst that explains transfers in plain words is planned for Stage 2.</p></div>
 <div><h3>Governance</h3><p>KRTZ holders would vote on grants, data sources and fee levels. Security fixes stay with the core team until an elected council exists. Votes and treasury payments would be published.</p></div></article></div>
 <div class="steps"><div><h3>Stage 1: Watch</h3>Transfer feed, wallet status and in-browser agents.</div><div><h3>Stage 2: Always on</h3>Accounts, agents running on servers, Telegram and email alerts, our own Bitcoin node.</div><div><h3>Stage 3: Share</h3>Agent templates people can publish, reuse and rate.</div><div><h3>Stage 4: Token</h3>KRTZ launch, only after a contract audit and legal review.</div></div>
 <div class="risk"><h3>Risks</h3><p>Data can be late, incomplete or wrong. A large transfer doesn't predict price: many are exchange housekeeping. AI answers can contain mistakes. Tokens can lose all their value, and rules differ by country. Nothing here is financial advice or an offer to sell tokens.</p></div></section>
@@ -88,11 +102,23 @@ header b{font-size:23px;font-weight:800;letter-spacing:-.04em;margin-right:auto}
 @media(max-width:800px){.tg,.uses{grid-template-columns:minmax(0,1fr)}}
 footer{display:flex;flex-wrap:wrap;gap:10px 40px;justify-content:space-between}footer p{margin:0}
 </style>
-<section class="band" id="token"><h2>KRTZ tokenomics</h2><p>This is a proposal. KRTZ has not launched, so any token sold under this name today is not ours.</p>
+<section class="band" id="token"><h2>KRTZ tokenomics</h2><p>This is a proposal. KRTZ has not launched, so any token sold under this name today is not ours.</p><p><a class="btn" href="krutez-tokenomics.pdf" download>Download tokenomics (PDF)</a></p>
 <div class="facts"><div><b>1,000,000,000</b>fixed supply, no later minting</div><div><b id="c0"></b>unlocked at launch</div><div><b id="c12"></b>unlocked after 12 months</div></div>
 <div class="tg"><div id="alloc"></div><div><h3>Share of supply unlocked, by month</h3><svg id="unlock" role="img" aria-label="Stacked chart of unlocked KRTZ supply from launch to month 48"></svg></div></div>
-<div class="uses"><div><h3>Pay for agents</h3><p>Basic tracking stays free. KRTZ would pay for always-on agents, longer history and higher limits.</p></div><div><h3>Earn by contributing</h3><p>Builders would earn KRTZ when others use their agent templates, and analysts for wallet labels that pass review.</p></div><div><h3>Vote</h3><p>Holders would vote on grants and fees. KRTZ carries no promise of profit, dividends or buybacks.</p></div></div></section>
-<footer class="band coal"><p><b style="font-size:23px">Krutez</b><br>Read-only Bitcoin tracking. Not financial advice.</p><p class="small">Live Bitcoin data from <a href="https://mempool.space">mempool.space</a></p></footer>
+<div class="uses"><div><h3>Pay for agents</h3><p>Basic tracking stays free. KRTZ would pay for a paid plan, as an alternative to card payment.</p></div><div><h3>Earn by contributing</h3><p>Builders would earn KRTZ when others use their agent templates, and analysts for wallet labels that pass review.</p></div><div><h3>Vote</h3><p>Holders would vote on grants and fees. KRTZ carries no promise of profit, dividends or buybacks.</p></div></div></section>
+<style>
+#faq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:20px 40px}details{border-top:1px solid #85827b;padding:4px 0}summary{cursor:pointer;font-weight:700;font-size:18px;padding:12px 0}
+@media(max-width:800px){#faq{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="faq"><h2>Common questions</h2><div>
+<details open><summary>Do I need to connect a wallet?</summary><p>No. Krutez only reads public data. It will never ask for a seed phrase or private key.</p></details>
+<details><summary>Can I buy KRTZ now?</summary><p>No. KRTZ has not launched. Treat anyone selling it as a scam.</p></details>
+<details><summary>Does a dead wallet mean the coins are lost?</summary><p>Not for certain. It means nothing has been spent for over five years. The owner may simply be holding.</p></details>
+<details><summary>Will an agent trade for me?</summary><p>No. Agents watch and alert. They can't move money.</p></details>
+<details><summary>Why did I miss a transfer?</summary><p>The feed samples new transactions and recent blocks, so it doesn't see all of them. Agents also stop when you close the page.</p></details>
+<details><summary>What happens to the addresses I check?</summary><p>They are sent to an outside Bitcoin data provider to look up the public history. Your agents are saved only in your browser.</p></details>
+</div></section>
+<footer class="band coal"><p><b style="font-size:23px">Krutez</b><br>Read-only Bitcoin tracking. Not financial advice.</p><p class="small"><a href="#pricing">Pricing</a> &nbsp; <a href="#whitepaper">Whitepaper</a> &nbsp; <a href="#token">Token</a> &nbsp; <a href="#faq">FAQ</a></p></footer>
 <div id="toast" role="status" hidden></div>
 
 <script>
@@ -115,14 +141,14 @@ const draw=()=>{const s=$('plot'),W=s.clientWidth,H=340,L=64,now=Date.now(),min=
  if(a[0]){const r=Math.min(30,3+Math.sqrt(a[0].btc)*.55),X=x(a[0].t),e=X>W*.6;o+=`<text class="big" x="${X+(e?-r-8:r+8)}" y="${y(a[0].btc)+4}" text-anchor="${e?'end':'start'}">${fmt(a[0].btc)} BTC</text>`}
  else o+=`<text x="${W/2}" y="${H/2}" text-anchor="middle">No transfers this size yet</text>`;s.innerHTML=o};
 const list=()=>{const min=+$('min').value,a=txs.filter(t=>t.btc>=min).sort((p,q)=>q.t-p.t).slice(0,8);
- $('feed').innerHTML=a.map(t=>`<li class="${t.btc>=500?'w':''}"><b>${fmt(t.btc)} BTC</b><span>${t.sample?esc(t.note):`<a href="https://mempool.space/tx/${esc(t.id)}">${esc(t.id.slice(0,16))}…</a>${price?' · $'+Math.round(t.btc*price).toLocaleString('en'):''}`}</span><small>${ago(t.t)}</small></li>`).join('')||'<li style="display:block">Waiting for a transfer this size. Try a lower amount.</li>';draw()};
+ $('feed').innerHTML=a.map(t=>`<li class="${t.btc>=500?'w':''}"><b>${fmt(t.btc)} BTC</b><span>${t.sample?esc(t.note):`<button class="id" data-x="${esc(t.id)}" title="Copy transaction ID">${esc(t.id.slice(0,16))}…</button>${price?' · $'+Math.round(t.btc*price).toLocaleString('en'):''}`}</span><small>${ago(t.t)}</small></li>`).join('')||'<li style="display:block">Waiting for a transfer this size. Try a lower amount.</li>';draw()};
 const add=(t,quiet)=>{if(seen.has(t.id))return;seen.add(t.id);txs.push(t);if(txs.length>600)txs=txs.sort((a,b)=>a.t-b.t).slice(-500);if(!quiet)agents.forEach(a=>{if(a.on&&a.type==='size'&&t.btc>=a.btc)fire(a,`${fmt(t.btc)} BTC moved`,t.sample?'':t.id)})};
 
 /* agents */
 let tt;const toast=s=>{$('toast').textContent=s;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,5000)};
 const fire=(a,msg,id)=>{const now=Date.now();if(now-(last[a.id]||0)<a.cool*6e4)return;last[a.id]=now;const tag=live?'':' (sample data)';alerts.unshift({n:a.name,msg:msg+tag,t:now,id});alerts=alerts.slice(0,30);toast(a.name+': '+msg+tag);showAlerts();
  try{if(window.Notification&&Notification.permission==='granted')new Notification('Krutez: '+a.name,{body:msg+tag})}catch{}
- if(a.hook&&live)fetch(a.hook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:`Krutez, ${a.name}: ${msg}${id?' https://mempool.space/tx/'+id:''}`,allowed_mentions:{parse:[]}})}).then(r=>{if(!r.ok)throw 0}).catch(()=>toast(a.name+': Discord did not accept the alert'))};
+ if(a.hook&&live)fetch(a.hook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:`Krutez, ${a.name}: ${msg}${id?' Transaction ID: '+id:''}`,allowed_mentions:{parse:[]}})}).then(r=>{if(!r.ok)throw 0}).catch(()=>toast(a.name+': Discord did not accept the alert'))};
 const showAlerts=()=>$('alerts').innerHTML=alerts.map(a=>`<li><b>${esc(a.n)}</b><br>${esc(a.msg)} <span class="small">${ago(a.t)}</span></li>`).join('')||'<li>No alerts yet. They appear here when an agent fires.</li>';
 const showAgents=()=>{save('krutez-agents',agents);$('alist').innerHTML=agents.map(a=>`<li><div><b>${esc(a.name)}</b><br><span class="small">${a.type==='size'?'Transfers from '+fmt(a.btc)+' BTC':'Spending from '+esc(a.addr.slice(0,10))+'…'}, every ${a.cool} min at most</span></div><button class="alt" data-t="${a.id}">${a.on?'Pause':'Resume'}</button><button class="alt" data-d="${a.id}" aria-label="Delete ${esc(a.name)}">Delete</button></li>`).join('')||'<li>No agents running. Start one with the form.</li>'};
 const okAddr=s=>/^(bc1[02-9ac-hj-np-z]{11,71}|[13][1-9A-HJ-NP-Za-km-z]{25,34})$/.test(s.startsWith('BC1')?s.toLowerCase():s);
@@ -135,7 +161,7 @@ $('aform').onsubmit=e=>{e.preventDefault();const type=$('atype').value,addr=$('a
  if(type==='wallet'&&!okAddr(addr)){$('amsg').textContent='Enter a valid Bitcoin address for this agent.';return}
  if(hook&&!/^https:\/\/(\w+\.)?discord(app)?\.com\/api\/webhooks\//.test(hook)){$('amsg').textContent='That is not a Discord webhook link.';return}
  const a={id:Date.now(),name:$('aname').value.trim()||'Agent',type,btc:+$('abtc').value,addr,cool:+$('acool').value,hook,on:true};agents.push(a);showAgents();
- $('amsg').textContent=a.name+' is running.'+(live?'':type==='wallet'?' It needs live data, so it will stay silent in this preview.':hook?' Discord delivery needs the hosted site.':'')};
+ $('amsg').textContent=a.name+' is running.'+(live?'':type==='wallet'?' It needs live data, so it stays silent while the feed is down.':hook?' Discord alerts resume with the live feed.':'')};
 $('alist').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.d)agents=agents.filter(a=>a.id!=b.dataset.d);else{const a=agents.find(a=>a.id==b.dataset.t);a.on=!a.on}showAgents()};
 $('notif').onclick=async()=>{let p='denied';try{p=await Notification.requestPermission()}catch{}$('amsg').textContent=p==='granted'?'Browser alerts are on.':'This browser blocked pop-up alerts here. Alerts still show on the page.'};
 
@@ -152,23 +178,23 @@ $('wform').onsubmit=async e=>{e.preventDefault();const a=$('addr').value.trim(),
   else for(let p=0;p<6;p++){const l=await get(`/address/${a}/txs/chain${cur}`);if(!l.length)break;for(const t of l){count++;old=t.status.block_time*1000;if(t.vin.some(v=>v.prevout?.scriptpubkey_address===a)){spend=old;break}}if(spend||l.length<25)break;cur='/'+l[l.length-1].txid}
   const from=spend??old;verdict({name:a,bal:(c.funded_txo_sum-c.spent_txo_sum+m.funded_txo_sum-m.spent_txo_sum)/1e8,n:c.tx_count+m.tx_count,never,ms:from?Date.now()-from:null,least:!spend&&count<c.tx_count});
   if($('watch'))$('watch').onclick=()=>{$('atype').value='wallet';$('aaddr').value=a;$('aname').value='Wallet watch';kind();$('agents').scrollIntoView()}
- }catch(x){say(x.http?x.message:live?'The lookup failed. Check your connection and try again.':'Live lookups are blocked in this preview. They work once the site is on its own web address. Try Wallets A to D here.')}};
+ }catch(x){say(x.http?x.message:live?'The lookup failed. Check your connection and try again.':'Live lookups are unavailable right now. Reload and try again.')}};
 
 /* analyst */
-let sample=null;window.claude?.use?.('sample').then(s=>sample=s).catch(()=>{});
-$('askform').onsubmit=async e=>{e.preventDefault();const b=e.submitter||$('askform').querySelector('button'),out=$('answer'),q=$('q').value.trim();if(!q)return;if(!sample){out.textContent='The AI analyst is not connected here. On the hosted site it needs an AI service set up on your server.';return}
+let sample=null;window.claude?.use?.('sample').then(s=>{sample=s;$('ask').hidden=!s}).catch(()=>{});
+$('askform').onsubmit=async e=>{e.preventDefault();const b=e.submitter||$('askform').querySelector('button'),out=$('answer'),q=$('q').value.trim();if(!q)return;if(!sample){out.textContent='The AI analyst is unavailable right now.';return}
  b.disabled=true;out.textContent='Reading the feed…';const data={source:live?'live, partial coverage':'SAMPLE DATA, not real',transfers:txs.filter(t=>t.btc>=10).sort((x,y)=>y.btc-x.btc).slice(0,40).map(t=>({btc:+t.btc.toFixed(2),minutesAgo:Math.round((Date.now()-t.t)/6e4)})),agents:agents.map(({name,type,btc,on})=>({name,type,btc,on})),alerts:alerts.map(a=>a.msg)};
  try{const r=await sample(`You are the Krutez Bitcoin transfer analyst. Answer in under 120 words of plain text, only from the data. Say if the data is sample data. No price predictions or trading advice. Say when the data cannot answer.\nDATA: ${JSON.stringify(data)}\nQUESTION: ${q}`,{onText:({text})=>out.textContent=text});out.textContent=r.text}catch(x){out.textContent=x.code==='rate_limited'?'Too many questions at once. Wait a minute and ask again.':'The analyst could not answer. Try again.'}b.disabled=false};
 
 /* data */
 let k=0;const rnd=()=>Math.min(6000,10**(Math.random()**1.6*3.6)),mk=(t,b)=>({id:'sample-'+(++k),t,btc:b||rnd(),sample:1,note:['Unlabelled wallet to unlabelled wallet','One wallet to many','Many wallets to one'][k%3]});
-const demo=()=>{$('state').textContent='Sample data. Live transfers start when the site has its own web address.';[2140,860,615].forEach((b,i)=>add(mk(Date.now()-[21,38,9][i]*6e4,b),1));for(let i=0;i<70;i++)add(mk(Date.now()-Math.random()*36e5),1);list();setInterval(()=>{if(!paused){add(mk(Date.now()));list()}},4000)};
+const demo=()=>{$('state').textContent='Sample data. The live feed is unavailable right now. Reload to try again.';[2140,860,615].forEach((b,i)=>add(mk(Date.now()-[21,38,9][i]*6e4,b),1));for(let i=0;i<70;i++)add(mk(Date.now()-Math.random()*36e5),1);list();setInterval(()=>{if(!paused){add(mk(Date.now()));list()}},4000)};
 let tip='';const poll=async first=>{const r=await get('/mempool/recent');r.forEach(t=>add({id:t.txid,t:Date.now(),btc:t.value/1e8},first));return r};
 const blocks=async first=>{const b=(await get('/blocks'))[0];if(b.id===tip)return;tip=b.id;for(let i=0;i<100&&i<b.tx_count;i+=25)(await get(`/block/${b.id}/txs/${i}`)).forEach(t=>{if(!t.vin[0]?.is_coinbase)add({id:t.txid,t:b.timestamp*1000,btc:t.vout.reduce((s,v)=>s+v.value,0)/1e8},first)})};
 const wallets=async()=>{for(const a of agents.filter(a=>a.on&&a.type==='wallet')){try{const i=await get('/address/'+a.addr),n=i.chain_stats.spent_txo_count+i.mempool_stats.spent_txo_count;if(spent[a.id]!=null&&n>spent[a.id])fire(a,'Coins were spent from '+a.addr.slice(0,10)+'…');spent[a.id]=n}catch{}}};
 const loop=(f,ms)=>setTimeout(async()=>{if(!paused)try{await f();list();$('state').textContent='Live from the Bitcoin network'}catch{$('state').textContent='Connection interrupted. Retrying…'}loop(f,ms)},ms);
 const start=async()=>{try{await poll(1)}catch{return demo()}live=true;$('state').textContent='Live from the Bitcoin network';list();get('/v1/prices').then(p=>{price=+p.USD||0;list()}).catch(()=>{});blocks(1).then(list).catch(()=>{});wallets();loop(poll,8000);loop(blocks,45000);loop(wallets,60000)};
-$('min').onchange=list;$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'};
+$('min').onchange=list;$('feed').onclick=e=>{const x=e.target.dataset.x;if(x)navigator.clipboard.writeText(x).then(()=>toast('Transaction ID copied')).catch(()=>toast(x))};$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'};
 
 /* token: share, cliff months, vesting months */
 const A=[['Agent rewards',34,0,48,'#a52d08'],['Treasury',18,6,42,'#2a2927'],['Ecosystem grants',16,0,48,'#d97a50'],['Team',15,12,36,'#6d6a64'],['Backers',10,12,24,'#98958d'],['Liquidity',7,0,0,'#c3a89b']];
