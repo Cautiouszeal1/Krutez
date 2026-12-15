@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Krutez</title>
+<meta name="claude:search" content="Krutez, a Bitcoin whale tracker website in ash grey with ember accents. Visitors watch large BTC transfers on a chart, check whether a wallet is active, dormant or likely dead, and build alert agents from a plain sentence. Includes a draft whitepaper and proposed KRTZ tokenomics with an unlock chart.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light;--bg:#cdcbc6;--pale:#e4e2dd;--ink:#1d1c1a;--mid:#4b4945;--line:#a9a69f;--coal:#2a2927;--ember:#a52d08;--hot:#ff7a45}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-weight:800;line-height:1.05;letter-spacing:-.025em;margin:0 0 14px;text-wrap:balance}h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(30px,4vw,42px)}h3{font-size:19px;line-height:1.25;margin:0 0 6px}
+p{margin:0 0 14px;max-width:68ch}a{color:inherit}.small{font-size:14px;color:var(--mid)}
+.band{padding:clamp(40px,6vw,76px) max(16px,calc((100% - 1240px)/2),4vw)}
+.coal{background:var(--coal);color:#eceae5}.coal .small{color:#bab7b0}
+button,.btn{font-family:inherit;font-size:16px;font-weight:600;line-height:1.2;min-height:44px;padding:10px 18px;border:0;border-radius:6px;background:var(--ink);color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button.alt{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}button:hover,.btn:hover{background:var(--ember);color:#fff}button:disabled{opacity:.5;cursor:default}
+input,select,textarea{font-family:inherit;font-size:16px;line-height:1.4;width:100%;min-height:44px;padding:9px 12px;border:1.5px solid #85827b;border-radius:6px;background:#f3f2ef;color:var(--ink)}label{display:block;font-weight:600;font-size:14px}label>*{margin-top:4px;font-weight:400}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style></head><body>
+
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:22px;padding:8px max(16px,calc((100% - 1240px)/2),4vw)}
+header b{font-size:23px;font-weight:800;letter-spacing:-.04em;margin-right:auto}nav{display:flex;gap:20px;overflow-x:auto}nav a{flex:none;text-decoration:none;font-weight:500;padding:10px 0}nav a:hover{color:var(--ember)}
+@media(max-width:560px){header{flex-wrap:wrap;gap:0 12px}nav{width:100%}}
+</style>
+<header><b>Krutez</b><nav aria-label="Main"><a href="#transfers">Transfers</a><a href="#wallets">Wallets</a><a href="#agents">Agents</a><a href="#whitepaper">Whitepaper</a><a href="#token">Token</a></nav></header>
+
+<style>
+#transfers{padding-top:34px}.head{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px 40px;align-items:end;margin-bottom:18px}.head p{margin:0 0 14px}
+#plot{display:block;width:100%;height:340px;background:var(--coal);border-radius:8px 8px 0 0}#plot text{fill:#bab7b0;font-size:13px}#plot .big{fill:#fff;font-weight:700}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:var(--coal);color:#eceae5;padding:12px 16px;border-top:1px solid #4b4945}.bar label{display:flex;gap:8px;align-items:center}.bar select{width:auto;margin:0}.bar #state{margin-right:auto;font-size:14px}
+#feed{list-style:none;margin:0;padding:0;background:var(--pale);border-radius:0 0 8px 8px}#feed li{display:grid;grid-template-columns:130px minmax(0,1fr) auto;gap:4px 16px;padding:11px 16px;border-top:1px solid var(--line);align-items:baseline}#feed b{font-variant-numeric:tabular-nums}#feed .w b{color:var(--ember)}#feed span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:700px){.head{grid-template-columns:minmax(0,1fr)}#feed li{grid-template-columns:105px minmax(0,1fr) auto;gap:4px 10px;font-size:15px}}
+</style>
+<section class="band" id="transfers">
+<div class="head"><h1>See big Bitcoin moves as they happen</h1><div><p>Track large transfers, find out which wallets still move, and set an agent to watch for you.</p><a class="btn" href="#agents">Build an agent</a></div></div>
+<svg id="plot" role="img" aria-label="Bitcoin transfers over the last hour, larger transfers drawn higher and bigger"></svg>
+<div class="bar"><span id="state" role="status">Connecting to the Bitcoin network…</span><label for="min">Show from <select id="min"><option value="1">1 BTC</option><option value="10" selected>10 BTC</option><option value="100">100 BTC</option><option value="1000">1,000 BTC</option></select></label><button class="alt" id="pause">Pause</button></div>
+<ul id="feed"></ul>
+<p class="small" style="margin-top:12px">Amounts are the total output of each transaction, so they can include change returned to the sender. Krutez samples new transactions and recent blocks, and does not yet see every transfer.</p>
+</section>
+
+<style>
+#wallets{background:var(--pale)}.wgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px}.wform{display:flex;gap:10px;margin:18px 0 12px}.wform button{flex:none}
+#chips{display:flex;flex-wrap:wrap;gap:8px}#chips button{font-size:15px}#verdict{background:var(--bg);border-radius:8px;padding:24px}#verdict .v{font-size:44px;font-weight:800;line-height:1.05;letter-spacing:-.03em}#verdict dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 20px;margin:18px 0}#verdict dt{color:var(--mid)}#verdict dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
+.life{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:36px}.life div{padding:14px;background:#d8d6d0}.life div:nth-child(2){background:#bdbab3}.life div:nth-child(3){background:#8b8880}.life div:nth-child(4){background:var(--coal);color:#fff}.life b{display:block;font-size:18px}
+@media(max-width:700px){.wgrid{grid-template-columns:minmax(0,1fr)}.life{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band" id="wallets"><div class="wgrid"><div><h2>Is this wallet active or dead?</h2><p>Paste a Bitcoin address. Krutez judges it by the last time it <em>spent</em> coins, because anyone can send dust to an abandoned wallet.</p>
+<form class="wform" id="wform"><input id="addr" aria-label="Bitcoin address" placeholder="Bitcoin address" autocomplete="off" spellcheck="false"><button>Check</button></form><div id="chips"></div><p class="small" style="margin-top:12px">Wallets A to D are made-up examples. Public addresses only: never paste a seed phrase or private key anywhere on this site.</p></div>
+<div id="verdict" aria-live="polite"></div></div>
+<div class="life"><div><b>Active</b>Spent within 90 days</div><div><b>Quiet</b>90 days to 1 year</div><div><b>Dormant</b>1 to 5 years</div><div><b>Likely dead</b>Over 5 years. Lost keys can't be proven on-chain.</div></div></section>
+
+<style>
+.agrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}#aform{display:grid;gap:14px;margin-top:18px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.coal .btnhot{background:var(--hot);color:#1d1c1a}.coal .btnhot:hover{background:#fff;color:#1d1c1a}
+#alist,#alerts{list-style:none;margin:0 0 26px;padding:0}#alist li,#alerts li{padding:12px 0;border-top:1px solid #55524d}#alist li{display:flex;gap:10px;align-items:center}#alist div{flex:1}#alist button{padding:8px 12px;font-size:14px}#alerts b{color:var(--hot)}#alerts{max-height:270px;overflow:auto}
+#ask{margin-top:34px;padding-top:26px;border-top:1px solid #55524d}#answer{white-space:pre-wrap;max-width:75ch;margin-top:14px}
+#toast{position:fixed;right:16px;bottom:16px;z-index:9;max-width:min(360px,calc(100vw - 32px));background:var(--hot);color:#1d1c1a;padding:14px 18px;border-radius:8px;font-weight:600}
+@media(max-width:760px){.agrid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band coal" id="agents"><div class="agrid"><div><h2>Describe an agent and it starts watching</h2><p>Write what you want in a sentence, check the settings, then start it. Agents run while this page is open.</p>
+<form id="aform"><label for="say">What should it watch?<textarea id="say" rows="2" placeholder="Alert me when more than 500 BTC moves, at most every 5 minutes"></textarea></label><div><button type="button" class="alt" id="fill">Fill in settings</button></div>
+<label for="aname">Agent name<input id="aname" value="Whale watch" maxlength="40" required></label>
+<div class="two"><label for="atype">Trigger<select id="atype"><option value="size">Large transfer</option><option value="wallet">Wallet spends coins</option></select></label><label for="abtc">Minimum BTC<input id="abtc" type="number" min="0" step="any" value="500" required></label></div>
+<label for="aaddr" id="addrlab" hidden>Wallet address<input id="aaddr" autocomplete="off" spellcheck="false"></label>
+<div class="two"><label for="acool">Minutes between alerts<input id="acool" type="number" min="0" max="1440" value="1" required></label><label for="ahook">Discord webhook (optional)<input id="ahook" type="url" placeholder="https://"></label></div>
+<div class="row"><button class="btnhot">Start agent</button><button type="button" class="alt" id="notif">Allow browser alerts</button></div><p class="small" id="amsg" role="status"></p></form></div>
+<div><h3>Your agents</h3><ul id="alist"></ul><h3>Alerts</h3><ul id="alerts"></ul></div></div>
+<div id="ask"><h3>Ask the AI analyst</h3><p>It reads the transfers, agents and alerts on this page and answers from them.</p><form id="askform" class="wform" style="max-width:760px"><input id="q" aria-label="Question for the analyst" value="What stands out in the last hour?"><button class="btnhot">Ask</button></form><div id="answer" aria-live="polite"></div></div></section>
+
+<style>
+.paper{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:40px}.paper article{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 36px}.paper article p{margin:0}.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:40px}.steps div{background:var(--pale);padding:18px}.risk{margin-top:30px;padding:22px;background:var(--coal);color:#eceae5;border-radius:8px}.risk p{max-width:90ch;margin:0}
+@media(max-width:800px){.paper,.paper article{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band" id="whitepaper"><div class="paper"><div><h2>Krutez whitepaper</h2><p>Draft 0.1, December 2026. Bitcoin's ledger is public, but most people can't read it in time to act. Krutez turns it into signals anyone can set up and check.</p></div><article>
+<div><h3>The problem</h3><p>Large transfers are visible to everyone and noticed by few. Explorers answer questions one transaction at a time, and alert channels choose the thresholds for you.</p></div>
+<div><h3>Transfer detection</h3><p>New transactions and blocks are read from a Bitcoin data provider, deduplicated by transaction ID, and ranked by total output. Filtering out change and internal exchange moves is planned.</p></div>
+<div><h3>Wallet life status</h3><p>Status depends on the last spend, never the last receipt. When a busy history is only partly scanned, Krutez reports the minimum time since a spend.</p></div>
+<div><h3>Agents</h3><p>An agent is a trigger, a limit, a pause between alerts and a destination. The rule fires the alert, so the same event always gives the same result. AI explains events and never decides whether one happened.</p></div>
+<div><h3>Custody and privacy</h3><p>Krutez reads public data only. It needs no private keys, holds no funds and places no trades. In this version, agents are stored in the user's own browser.</p></div>
+<div><h3>Governance</h3><p>KRTZ holders would vote on grants, data sources and fee levels. Security fixes stay with the core team until an elected council exists. Votes and treasury payments would be published.</p></div></article></div>
+<div class="steps"><div><h3>Stage 1: Watch</h3>Transfer feed, wallet status and in-browser agents.</div><div><h3>Stage 2: Always on</h3>Accounts, agents running on servers, Telegram and email alerts, our own Bitcoin node.</div><div><h3>Stage 3: Share</h3>Agent templates people can publish, reuse and rate.</div><div><h3>Stage 4: Token</h3>KRTZ launch, only after a contract audit and legal review.</div></div>
+<div class="risk"><h3>Risks</h3><p>Data can be late, incomplete or wrong. A large transfer doesn't predict price: many are exchange housekeeping. AI answers can contain mistakes. Tokens can lose all their value, and rules differ by country. Nothing here is financial advice or an offer to sell tokens.</p></div></section>
+
+<style>
+#token{background:var(--pale)}.tg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:44px}.al{margin:0 0 15px}.al div{display:flex;justify-content:space-between;gap:12px;font-weight:600}.al i{display:block;height:14px;margin:4px 0}.al span{font-size:14px;color:var(--mid)}#unlock{display:block;width:100%;height:400px}#unlock text{font-size:13px;fill:var(--ink)}.uses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px;margin-top:40px}.facts{display:flex;flex-wrap:wrap;gap:10px 44px;margin:8px 0 34px}.facts b{display:block;font-size:34px;line-height:1.15;letter-spacing:-.03em}
+@media(max-width:800px){.tg,.uses{grid-template-columns:minmax(0,1fr)}}
+footer{display:flex;flex-wrap:wrap;gap:10px 40px;justify-content:space-between}footer p{margin:0}
+</style>
+<section class="band" id="token"><h2>KRTZ tokenomics</h2><p>This is a proposal. KRTZ has not launched, so any token sold under this name today is not ours.</p>
+<div class="facts"><div><b>1,000,000,000</b>fixed supply, no later minting</div><div><b id="c0"></b>unlocked at launch</div><div><b id="c12"></b>unlocked after 12 months</div></div>
+<div class="tg"><div id="alloc"></div><div><h3>Share of supply unlocked, by month</h3><svg id="unlock" role="img" aria-label="Stacked chart of unlocked KRTZ supply from launch to month 48"></svg></div></div>
+<div class="uses"><div><h3>Pay for agents</h3><p>Basic tracking stays free. KRTZ would pay for always-on agents, longer history and higher limits.</p></div><div><h3>Earn by contributing</h3><p>Builders would earn KRTZ when others use their agent templates, and analysts for wallet labels that pass review.</p></div><div><h3>Vote</h3><p>Holders would vote on grants and fees. KRTZ carries no promise of profit, dividends or buybacks.</p></div></div></section>
+<footer class="band coal"><p><b style="font-size:23px">Krutez</b><br>Read-only Bitcoin tracking. Not financial advice.</p><p class="small">Live Bitcoin data from <a href="https://mempool.space">mempool.space</a></p></footer>
+<div id="toast" role="status" hidden></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const API='https://mempool.space/api',DAY=864e5,fmt=n=>n.toLocaleString('en',{maximumFractionDigits:n<10?2:n<100?1:0});
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const get=async p=>{const r=await fetch(API+p,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Object.assign(Error(r.status===429?'The data provider is busy. Try again in a minute.':r.status===400||r.status===404?'That is not a valid Bitcoin address.':'The data provider returned an error.'),{http:1});return r.json()};
+const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<1?'now':m<60?m+' min ago':Math.round(m/60)+' h ago'};
+const span=ms=>{const d=ms/DAY;return d<1?'under a day':d<60?Math.round(d)+' days':d<730?Math.round(d/30.4)+' months':(d/365.25).toFixed(1)+' years'};
+let live=false,paused=false,price=0,txs=[],alerts=[],agents=load('krutez-agents',null)||[{id:1,name:'Whale watch',type:'size',btc:500,cool:1,on:true}];
+const seen=new Set(),last={},spent={};
+
+/* feed */
+const draw=()=>{const s=$('plot'),W=s.clientWidth,H=340,L=64,now=Date.now(),min=+$('min').value;if(!W)return;
+ const y=v=>H-34-Math.min(4,Math.log10(Math.max(1,v)))/4*(H-76),x=t=>L+(1-(now-t)/36e5)*(W-L-30);
+ let o=[1,10,100,1000,10000].map(v=>`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#45433f"/><text x="12" y="${y(v)+4}">${v.toLocaleString('en')}</text>`).join('')+`<text x="12" y="20">BTC</text><text x="${L}" y="${H-9}">1 hour ago</text><text x="${W-14}" y="${H-9}" text-anchor="end">Now</text>`;
+ const a=txs.filter(t=>t.btc>=min&&now-t.t<36e5).sort((p,q)=>q.btc-p.btc);
+ o+=a.map(t=>`<circle cx="${x(t.t)}" cy="${y(t.btc)}" r="${Math.min(30,3+Math.sqrt(t.btc)*.55)}" fill="${t.btc>=500?'#ff7a45':'#bdbab3'}" fill-opacity="${t.btc>=500?.88:.6}" stroke="#2a2927"><title>${fmt(t.btc)} BTC, ${ago(t.t)}</title></circle>`).join('');
+ if(a[0]){const r=Math.min(30,3+Math.sqrt(a[0].btc)*.55),X=x(a[0].t),e=X>W*.6;o+=`<text class="big" x="${X+(e?-r-8:r+8)}" y="${y(a[0].btc)+4}" text-anchor="${e?'end':'start'}">${fmt(a[0].btc)} BTC</text>`}
+ else o+=`<text x="${W/2}" y="${H/2}" text-anchor="middle">No transfers this size yet</text>`;s.innerHTML=o};
+const list=()=>{const min=+$('min').value,a=txs.filter(t=>t.btc>=min).sort((p,q)=>q.t-p.t).slice(0,8);
+ $('feed').innerHTML=a.map(t=>`<li class="${t.btc>=500?'w':''}"><b>${fmt(t.btc)} BTC</b><span>${t.sample?esc(t.note):`<a href="https://mempool.space/tx/${esc(t.id)}">${esc(t.id.slice(0,16))}…</a>${price?' · $'+Math.round(t.btc*price).toLocaleString('en'):''}`}</span><small>${ago(t.t)}</small></li>`).join('')||'<li style="display:block">Waiting for a transfer this size. Try a lower amount.</li>';draw()};
+const add=(t,quiet)=>{if(seen.has(t.id))return;seen.add(t.id);txs.push(t);if(txs.length>600)txs=txs.sort((a,b)=>a.t-b.t).slice(-500);if(!quiet)agents.forEach(a=>{if(a.on&&a.type==='size'&&t.btc>=a.btc)fire(a,`${fmt(t.btc)} BTC moved`,t.sample?'':t.id)})};
+
+/* agents */
+let tt;const toast=s=>{$('toast').textContent=s;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,5000)};
+const fire=(a,msg,id)=>{const now=Date.now();if(now-(last[a.id]||0)<a.cool*6e4)return;last[a.id]=now;const tag=live?'':' (sample data)';alerts.unshift({n:a.name,msg:msg+tag,t:now,id});alerts=alerts.slice(0,30);toast(a.name+': '+msg+tag);showAlerts();
+ try{if(window.Notification&&Notification.permission==='granted')new Notification('Krutez: '+a.name,{body:msg+tag})}catch{}
+ if(a.hook&&live)fetch(a.hook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:`Krutez, ${a.name}: ${msg}${id?' https://mempool.space/tx/'+id:''}`,allowed_mentions:{parse:[]}})}).then(r=>{if(!r.ok)throw 0}).catch(()=>toast(a.name+': Discord did not accept the alert'))};
+const showAlerts=()=>$('alerts').innerHTML=alerts.map(a=>`<li><b>${esc(a.n)}</b><br>${esc(a.msg)} <span class="small">${ago(a.t)}</span></li>`).join('')||'<li>No alerts yet. They appear here when an agent fires.</li>';
+const showAgents=()=>{save('krutez-agents',agents);$('alist').innerHTML=agents.map(a=>`<li><div><b>${esc(a.name)}</b><br><span class="small">${a.type==='size'?'Transfers from '+fmt(a.btc)+' BTC':'Spending from '+esc(a.addr.slice(0,10))+'…'}, every ${a.cool} min at most</span></div><button class="alt" data-t="${a.id}">${a.on?'Pause':'Resume'}</button><button class="alt" data-d="${a.id}" aria-label="Delete ${esc(a.name)}">Delete</button></li>`).join('')||'<li>No agents running. Start one with the form.</li>'};
+const okAddr=s=>/^(bc1[02-9ac-hj-np-z]{11,71}|[13][1-9A-HJ-NP-Za-km-z]{25,34})$/.test(s.startsWith('BC1')?s.toLowerCase():s);
+const kind=()=>{const w=$('atype').value==='wallet';$('addrlab').hidden=!w;$('abtc').disabled=w};$('atype').onchange=kind;
+$('fill').onclick=()=>{const s=$('say').value.trim();if(!s){$('amsg').textContent='Write a sentence first, for example "more than 500 BTC moves".';return}
+ const ad=s.match(/\b(bc1[a-z0-9]{11,71}|[13][1-9A-HJ-NP-Za-km-z]{25,34})\b/),n=s.match(/(\d[\d,]*(?:\.\d+)?)\s*(k)?\s*(?:btc|bitcoins?)\b/i),c=s.match(/(\d+)\s*(min|hour)/i),w=!!ad||(!n&&/wallet|address/i.test(s));
+ $('atype').value=w?'wallet':'size';if(ad)$('aaddr').value=ad[0];if(n)$('abtc').value=+n[1].replace(/,/g,'')*(n[2]?1000:1);if(c)$('acool').value=c[1]*(/hour/i.test(c[2])?60:1);$('aname').value=w?'Wallet watch':n?`${(+$('abtc').value).toLocaleString('en')} BTC watch`:'Whale watch';kind();
+ $('amsg').textContent=w&&!ad?'Add the wallet address, then start the agent.':!w&&!n?'I found no BTC amount, so check the minimum before you start.':'Settings filled in. Check them, then start the agent.'};
+$('aform').onsubmit=e=>{e.preventDefault();const type=$('atype').value,addr=$('aaddr').value.trim(),hook=$('ahook').value.trim();
+ if(type==='wallet'&&!okAddr(addr)){$('amsg').textContent='Enter a valid Bitcoin address for this agent.';return}
+ if(hook&&!/^https:\/\/(\w+\.)?discord(app)?\.com\/api\/webhooks\//.test(hook)){$('amsg').textContent='That is not a Discord webhook link.';return}
+ const a={id:Date.now(),name:$('aname').value.trim()||'Agent',type,btc:+$('abtc').value,addr,cool:+$('acool').value,hook,on:true};agents.push(a);showAgents();
+ $('amsg').textContent=a.name+' is running.'+(live?'':type==='wallet'?' It needs live data, so it will stay silent in this preview.':hook?' Discord delivery needs the hosted site.':'')};
+$('alist').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.d)agents=agents.filter(a=>a.id!=b.dataset.d);else{const a=agents.find(a=>a.id==b.dataset.t);a.on=!a.on}showAgents()};
+$('notif').onclick=async()=>{let p='denied';try{p=await Notification.requestPermission()}catch{}$('amsg').textContent=p==='granted'?'Browser alerts are on.':'This browser blocked pop-up alerts here. Alerts still show on the page.'};
+
+/* wallets */
+const samples=[['Wallet A',3,184.2,912],['Wallet B',210,42.7,58],['Wallet C',980,1310,17],['Wallet D',4320,50,1]];
+const status=ms=>{const d=ms/DAY;return d<90?'Active':d<365?'Quiet':d<1826?'Dormant':'Likely dead'};
+const verdict=o=>$('verdict').innerHTML=`<span class="small">${esc(o.name)}${o.sample?', example':''}</span><div class="v">${o.never&&o.ms==null?'Empty':status(o.ms)}</div><dl><dt>Balance</dt><dd>${fmt(o.bal)} BTC</dd><dt>${o.never?'Holding without a spend':'Time since last spend'}</dt><dd>${o.ms==null?'No history':(o.least?'At least ':'')+span(o.ms)}</dd><dt>Transactions</dt><dd>${o.n.toLocaleString('en')}</dd></dl>${o.sample?'':'<button id="watch">Watch with an agent</button>'}`;
+$('chips').innerHTML=samples.map((s,i)=>`<button type="button" class="alt" data-i="${i}">${s[0]}</button>`).join('');const pick=i=>{const s=samples[i];verdict({name:s[0],ms:s[1]*DAY,bal:s[2],n:s[3],never:i==3,sample:1})};
+$('chips').onclick=e=>{const i=e.target.dataset.i;if(i!=null)pick(i)};
+$('wform').onsubmit=async e=>{e.preventDefault();const a=$('addr').value.trim(),say=s=>$('verdict').textContent=s;if(!okAddr(a))return say('That does not look like a Bitcoin address. It should start with 1, 3 or bc1.');say('Checking the blockchain…');
+ try{const i=await get('/address/'+a),c=i.chain_stats,m=i.mempool_stats;let spend=null,old=null,count=0,cur='';
+  const never=c.spent_txo_count+m.spent_txo_count===0;
+  if(m.spent_txo_count)spend=Date.now();
+  else for(let p=0;p<6;p++){const l=await get(`/address/${a}/txs/chain${cur}`);if(!l.length)break;for(const t of l){count++;old=t.status.block_time*1000;if(t.vin.some(v=>v.prevout?.scriptpubkey_address===a)){spend=old;break}}if(spend||l.length<25)break;cur='/'+l[l.length-1].txid}
+  const from=spend??old;verdict({name:a,bal:(c.funded_txo_sum-c.spent_txo_sum+m.funded_txo_sum-m.spent_txo_sum)/1e8,n:c.tx_count+m.tx_count,never,ms:from?Date.now()-from:null,least:!spend&&count<c.tx_count});
+  if($('watch'))$('watch').onclick=()=>{$('atype').value='wallet';$('aaddr').value=a;$('aname').value='Wallet watch';kind();$('agents').scrollIntoView()}
+ }catch(x){say(x.http?x.message:live?'The lookup failed. Check your connection and try again.':'Live lookups are blocked in this preview. They work once the site is on its own web address. Try Wallets A to D here.')}};
+
+/* analyst */
+let sample=null;window.claude?.use?.('sample').then(s=>sample=s).catch(()=>{});
+$('askform').onsubmit=async e=>{e.preventDefault();const b=e.submitter||$('askform').querySelector('button'),out=$('answer'),q=$('q').value.trim();if(!q)return;if(!sample){out.textContent='The AI analyst is not connected here. On the hosted site it needs an AI service set up on your server.';return}
+ b.disabled=true;out.textContent='Reading the feed…';const data={source:live?'live, partial coverage':'SAMPLE DATA, not real',transfers:txs.filter(t=>t.btc>=10).sort((x,y)=>y.btc-x.btc).slice(0,40).map(t=>({btc:+t.btc.toFixed(2),minutesAgo:Math.round((Date.now()-t.t)/6e4)})),agents:agents.map(({name,type,btc,on})=>({name,type,btc,on})),alerts:alerts.map(a=>a.msg)};
+ try{const r=await sample(`You are the Krutez Bitcoin transfer analyst. Answer in under 120 words of plain text, only from the data. Say if the data is sample data. No price predictions or trading advice. Say when the data cannot answer.\nDATA: ${JSON.stringify(data)}\nQUESTION: ${q}`,{onText:({text})=>out.textContent=text});out.textContent=r.text}catch(x){out.textContent=x.code==='rate_limited'?'Too many questions at once. Wait a minute and ask again.':'The analyst could not answer. Try again.'}b.disabled=false};
+
+/* data */
+let k=0;const rnd=()=>Math.min(6000,10**(Math.random()**1.6*3.6)),mk=(t,b)=>({id:'sample-'+(++k),t,btc:b||rnd(),sample:1,note:['Unlabelled wallet to unlabelled wallet','One wallet to many','Many wallets to one'][k%3]});
+const demo=()=>{$('state').textContent='Sample data. Live transfers start when the site has its own web address.';[2140,860,615].forEach((b,i)=>add(mk(Date.now()-[21,38,9][i]*6e4,b),1));for(let i=0;i<70;i++)add(mk(Date.now()-Math.random()*36e5),1);list();setInterval(()=>{if(!paused){add(mk(Date.now()));list()}},4000)};
+let tip='';const poll=async first=>{const r=await get('/mempool/recent');r.forEach(t=>add({id:t.txid,t:Date.now(),btc:t.value/1e8},first));return r};
+const blocks=async first=>{const b=(await get('/blocks'))[0];if(b.id===tip)return;tip=b.id;for(let i=0;i<100&&i<b.tx_count;i+=25)(await get(`/block/${b.id}/txs/${i}`)).forEach(t=>{if(!t.vin[0]?.is_coinbase)add({id:t.txid,t:b.timestamp*1000,btc:t.vout.reduce((s,v)=>s+v.value,0)/1e8},first)})};
+const wallets=async()=>{for(const a of agents.filter(a=>a.on&&a.type==='wallet')){try{const i=await get('/address/'+a.addr),n=i.chain_stats.spent_txo_count+i.mempool_stats.spent_txo_count;if(spent[a.id]!=null&&n>spent[a.id])fire(a,'Coins were spent from '+a.addr.slice(0,10)+'…');spent[a.id]=n}catch{}}};
+const loop=(f,ms)=>setTimeout(async()=>{if(!paused)try{await f();list();$('state').textContent='Live from the Bitcoin network'}catch{$('state').textContent='Connection interrupted. Retrying…'}loop(f,ms)},ms);
+const start=async()=>{try{await poll(1)}catch{return demo()}live=true;$('state').textContent='Live from the Bitcoin network';list();get('/v1/prices').then(p=>{price=+p.USD||0;list()}).catch(()=>{});blocks(1).then(list).catch(()=>{});wallets();loop(poll,8000);loop(blocks,45000);loop(wallets,60000)};
+$('min').onchange=list;$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'};
+
+/* token: share, cliff months, vesting months */
+const A=[['Agent rewards',34,0,48,'#a52d08'],['Treasury',18,6,42,'#2a2927'],['Ecosystem grants',16,0,48,'#d97a50'],['Team',15,12,36,'#6d6a64'],['Backers',10,12,24,'#98958d'],['Liquidity',7,0,0,'#c3a89b']];
+const un=(a,m)=>a[3]?a[1]*Math.min(1,Math.max(0,(m-a[2])/a[3])):a[1],tot=m=>A.reduce((s,a)=>s+un(a,m),0);
+$('c0').textContent=tot(0)+'%';$('c12').textContent=tot(12).toFixed(1)+'%';
+$('alloc').innerHTML=A.map(a=>`<div class="al"><div><span style="all:unset">${a[0]}</span>${a[1]}%</div><i style="width:${a[1]/34*100}%;background:${a[4]}"></i><span>${a[1]*10} million KRTZ. ${a[3]?(a[2]?`Locked ${a[2]} months, then monthly`:'Monthly')+` over ${a[3]} months`:'Available at launch'}</span></div>`).join('');
+const uchart=()=>{const s=$('unlock'),W=s.clientWidth,H=400,L=44,R=8,B=30;if(!W)return;const x=m=>L+m/48*(W-L-R),y=v=>H-B-v/100*(H-B-14);let base=Array(49).fill(0),o='';[...A].reverse().forEach(a=>{const top=base.map((b,m)=>b+un(a,m));o+=`<path fill="${a[4]}" stroke="#e4e2dd" d="M${top.map((v,m)=>x(m)+' '+y(v)).join('L')}L${base.map((v,m)=>x(m)+' '+y(v)).reverse().join('L')}Z"/>`;base=top});
+ o+=[0,25,50,75,100].map(v=>`<text x="0" y="${y(v)+4}">${v}%</text>`).join('')+[0,12,24,36,48].map(m=>`<text x="${x(m)}" y="${H-6}" text-anchor="${m==0?'start':m==48?'end':'middle'}">${m?m:'Launch'}</text>`).join('');s.innerHTML=o};
+const ro=new ResizeObserver(()=>{draw();uchart()});ro.observe($('plot'));ro.observe($('unlock'));
+showAgents();showAlerts();pick(2);kind();start();
+}
+</script></body></html>
