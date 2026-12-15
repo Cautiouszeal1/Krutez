@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Krutez</title>
-<meta name="claude:search" content="Krutez, a Bitcoin whale tracker website in ash grey with ember accents. Visitors watch large BTC transfers on a chart, check whether a wallet is active, dormant or likely dead, and build alert agents from a plain sentence. Includes a draft whitepaper and proposed KRTZ tokenomics with an unlock chart.">
+<meta name="claude:search" content="Krutez, a Bitcoin whale tracker website in ash grey with ember accents. Visitors watch large BTC transfers on a chart, check whether a wallet is active, dormant or likely dead, and build alert agents from a plain sentence. Includes a draft whitepaper, a roadmap to 2040 and proposed KRTZ tokenomics with an unlock chart.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
 <style>
 :root{color-scheme:light;--bg:#cdcbc6;--pale:#e4e2dd;--ink:#1d1c1a;--mid:#4b4945;--line:#a9a69f;--coal:#2a2927;--ember:#a52d08;--hot:#ff7a45}
@@ -24,7 +24,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px so
 header b{font-size:23px;font-weight:800;letter-spacing:-.04em;margin-right:auto}nav{display:flex;gap:20px;overflow-x:auto}nav a{flex:none;text-decoration:none;font-weight:500;padding:10px 0}nav a:hover{color:var(--ember)}
 @media(max-width:560px){header{flex-wrap:wrap;gap:0 12px}nav{width:100%}}
 </style>
-<header><b>Krutez</b><nav aria-label="Main"><a href="#transfers">Transfers</a><a href="#market">Market</a><a href="#wallets">Wallets</a><a href="#explorer">Explorer</a><a href="#agents">Agents</a><a href="#pricing">Pricing</a><a href="#whitepaper">Whitepaper</a><a href="#token">Token</a><a href="#faq">FAQ</a></nav></header>
+<header><b>Krutez</b><nav aria-label="Main"><a href="#transfers">Transfers</a><a href="#market">Market</a><a href="#wallets">Wallets</a><a href="#explorer">Explorer</a><a href="#agents">Agents</a><a href="#pricing">Pricing</a><a href="#whitepaper">Whitepaper</a><a href="#roadmap">Roadmap</a><a href="#token">Token</a><a href="#faq">FAQ</a></nav></header>
 
 <style>
 #transfers{padding-top:34px}.head{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px 40px;align-items:end;margin-bottom:18px}.head p{margin:0 0 14px}
@@ -110,10 +110,23 @@ header b{font-size:23px;font-weight:800;letter-spacing:-.04em;margin-right:auto}
 <div><h3>Agents</h3><p>An agent is a trigger, a limit, a pause between alerts and a destination. The rule fires the alert, so the same event always gives the same result. AI explains events and never decides whether one happened.</p></div>
 <div><h3>Custody and privacy</h3><p>Krutez reads public data only. It needs no private keys, holds no funds and places no trades. In this version, agents are stored in the user's own browser.</p></div>
 <div><h3>Business model</h3><p>Tracking is free. Revenue would come from subscriptions, data access for businesses and a fee on paid agent templates. <a href="#pricing">See planned pricing</a>.</p></div>
-<div><h3>AI</h3><p>Today a written sentence is turned into agent settings by fixed rules. An AI analyst that explains transfers in plain words is planned for Stage 2.</p></div>
+<div><h3>AI</h3><p>Today a written sentence is turned into agent settings by fixed rules. An AI analyst that explains transfers in plain words is planned for 2027.</p></div>
 <div><h3>Governance</h3><p>KRTZ holders would vote on grants, data sources and fee levels. Security fixes stay with the core team until an elected council exists. Votes and treasury payments would be published.</p></div></article></div>
-<div class="steps"><div><h3>Stage 1: Watch</h3>Transfer feed, market dashboard, wallet checks, explorer and in-browser agents.</div><div><h3>Stage 2: Always on</h3>Accounts, agents running on servers, Telegram and email alerts, our own Bitcoin node, Ethereum, Solana and BNB Chain.</div><div><h3>Stage 3: Share</h3>Agent templates people can publish, reuse and rate.</div><div><h3>Stage 4: Token</h3>KRTZ launch, only after a contract audit and legal review.</div></div>
 <div class="risk"><h3>Risks</h3><p>Data can be late, incomplete or wrong. A large transfer doesn't predict price: many are exchange housekeeping. AI answers can contain mistakes. Tokens can lose all their value, and rules differ by country. Nothing here is financial advice or an offer to sell tokens.</p></div></section>
+
+<style>
+#road{list-style:none;margin:34px 0 0;padding:0}#road li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr);gap:6px 30px;padding:24px 0;border-top:1px solid #55524d}#road strong{font-size:clamp(28px,3.6vw,44px);line-height:1;letter-spacing:-.03em}#road h3{font-size:23px;margin:0}#road ul{margin:0;padding-left:18px}#road em{font-style:normal;color:var(--hot);grid-column:3}#road li:first-child strong{color:var(--hot)}#road ul li{display:list-item;padding:0 0 5px;border:0}
+@media(max-width:700px){#road>li{grid-template-columns:minmax(0,1fr)}#road em{grid-column:1}}
+</style>
+<section class="band coal" id="roadmap"><h2>The road to 2040</h2><p>Steps up to 2030 are plans. From 2031 on they are goals, and they will change as Bitcoin does. Dates are targets, not promises.</p><ol id="road">
+<li><strong>2026</strong><div><h3>Watch</h3><span class="small">Live now</span></div><ul><li>Large transfer feed and market dashboard</li><li>Wallet checks, watchlist and transaction explorer</li><li>Agents that run while the page is open</li></ul></li>
+<li><strong>2027</strong><div><h3>Always on</h3><span class="small">Next</span></div><ul><li>Accounts, and agents that run day and night</li><li>Telegram and email alerts</li><li>AI analyst, and the Pro plan opens</li></ul></li>
+<li><strong>2028</strong><div><h3>More chains</h3><span class="small">Planned</span></div><ul><li>Ethereum, Solana and BNB Chain</li><li>Our own Bitcoin node, so we rely less on outside data</li><li>The Business plan and data access open</li></ul><em>Bitcoin halving expected: miners' reward falls to 1.5625 BTC a block</em></li>
+<li><strong>2029</strong><div><h3>Share</h3><span class="small">Planned</span></div><ul><li>A marketplace for agent templates</li><li>Builders keep 85% of each sale</li><li>Android and iPhone apps</li></ul></li>
+<li><strong>2030</strong><div><h3>Token</h3><span class="small">Only if it passes review</span></div><ul><li>KRTZ launches only after a contract audit and legal review</li><li>If either fails, Krutez carries on without a token</li><li>First holder votes on grants and fees</li></ul></li>
+<li><strong>2031 to 2032</strong><div><h3>Prove it</h3><span class="small">Goal</span></div><ul><li>Publish how often alerts were right, late or missed</li><li>Let outside researchers check our wallet labels</li><li>Support for more languages</li></ul><em>Halving expected in 2032: 0.78125 BTC a block</em></li>
+<li><strong>2033 to 2036</strong><div><h3>Connect</h3><span class="small">Goal</span></div><ul><li>Agents that work together across chains</li><li>Follow coins as they move from one chain to another</li><li>Track old wallets if Bitcoin moves to quantum-safe addresses</li></ul><em>Halving expected in 2036: 0.390625 BTC a block</em></li>
+<li><strong>2037 to 2040</strong><div><h3>Hand over</h3><span class="small">Goal</span></div><ul><li>An elected council runs grants, data sources and fees</li><li>Open archive of wallet activity since 2009</li><li>Core tracking stays free</li></ul><em>Halving expected in 2040: 0.1953125 BTC a block</em></li></ol></section>
 
 <style>
 #token{background:var(--pale)}.tg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:44px}.al{margin:0 0 15px}.al div{display:flex;justify-content:space-between;gap:12px;font-weight:600}.al i{display:block;height:14px;margin:4px 0}.al span{font-size:14px;color:var(--mid)}#unlock{display:block;width:100%;height:400px}#unlock text{font-size:13px;fill:var(--ink)}.uses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px;margin-top:40px}.facts{display:flex;flex-wrap:wrap;gap:10px 44px;margin:8px 0 34px}.facts b{display:block;font-size:34px;line-height:1.15;letter-spacing:-.03em}
@@ -137,7 +150,7 @@ footer{display:flex;flex-wrap:wrap;gap:10px 40px;justify-content:space-between}f
 <details><summary>How accurate is the data?</summary><p>It comes from the Bitcoin ledger. The price and block height are checked against a second source, and Krutez tells you when they disagree. Pending transfers can still be replaced or cancelled, so wait for confirmation. Wallet status is a judgement based on the last spend, not proof.</p></details>
 <details><summary>What happens to the addresses I check?</summary><p>They are sent to an outside Bitcoin data provider to look up the public history. Your agents are saved only in your browser.</p></details>
 </div></section>
-<footer class="band coal"><p><b style="font-size:23px">Krutez</b><br>Read-only Bitcoin tracking. Not financial advice.</p><p class="small"><a href="#pricing">Pricing</a> &nbsp; <a href="#whitepaper">Whitepaper</a> &nbsp; <a href="#token">Token</a> &nbsp; <a href="#faq">FAQ</a></p></footer>
+<footer class="band coal"><p><b style="font-size:23px">Krutez</b><br>Read-only Bitcoin tracking. Not financial advice.</p><p class="small"><a href="#pricing">Pricing</a> &nbsp; <a href="#whitepaper">Whitepaper</a> &nbsp; <a href="#roadmap">Roadmap</a> &nbsp; <a href="#token">Token</a> &nbsp; <a href="#faq">FAQ</a></p></footer>
 <div id="toast" role="status" hidden></div>
 
 <script>
