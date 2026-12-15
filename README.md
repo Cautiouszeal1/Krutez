@@ -1,3 +1,5 @@
+![Krutez](banner.png)
+
 # Krutez
 
 A read-only Bitcoin tracker: large transfers, market dashboard, wallet checks and watchlist, transaction explorer and alert agents.

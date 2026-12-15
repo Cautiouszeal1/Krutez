@@ -2,6 +2,9 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Krutez</title>
 <meta name="claude:search" content="Krutez, a Bitcoin whale tracker website in ash grey with ember accents. Visitors watch large BTC transfers on a chart, check whether a wallet is active, dormant or likely dead, and build alert agents from a plain sentence. Includes a draft whitepaper, a roadmap to 2040 and proposed KRTZ tokenomics with an unlock chart.">
+<meta name="description" content="Track large Bitcoin transfers, check if a wallet is active or dead, and set agents to alert you.">
+<link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#cdcbc6">
+<meta property="og:type" content="website"><meta property="og:url" content="https://krutez.vercel.app/"><meta property="og:title" content="Krutez"><meta property="og:description" content="Track large Bitcoin transfers, check if a wallet is active or dead, and set agents to alert you."><meta property="og:image" content="https://krutez.vercel.app/preview.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
 <style>
 :root{color-scheme:light;--bg:#cdcbc6;--pale:#e4e2dd;--ink:#1d1c1a;--mid:#4b4945;--line:#a9a69f;--coal:#2a2927;--ember:#a52d08;--hot:#ff7a45}
@@ -21,10 +24,10 @@ input,select,textarea{font-family:inherit;font-size:16px;line-height:1.4;width:1
 
 <style>
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:22px;padding:8px max(16px,calc((100% - 1240px)/2),4vw)}
-header b{font-size:23px;font-weight:800;letter-spacing:-.04em;margin-right:auto}nav{display:flex;gap:20px;overflow-x:auto}nav a{flex:none;text-decoration:none;font-weight:500;padding:10px 0}nav a:hover{color:var(--ember)}
+header b,footer b{display:flex;align-items:center;gap:10px}header img,footer img{border-radius:50%}header b{font-size:23px;font-weight:800;letter-spacing:-.04em;margin-right:auto}nav{display:flex;gap:20px;overflow-x:auto}nav a{flex:none;text-decoration:none;font-weight:500;padding:10px 0}nav a:hover{color:var(--ember)}
 @media(max-width:560px){header{flex-wrap:wrap;gap:0 12px}nav{width:100%}}
 </style>
-<header><b>Krutez</b><nav aria-label="Main"><a href="#transfers">Transfers</a><a href="#market">Market</a><a href="#wallets">Wallets</a><a href="#explorer">Explorer</a><a href="#agents">Agents</a><a href="#pricing">Pricing</a><a href="#whitepaper">Whitepaper</a><a href="#roadmap">Roadmap</a><a href="#token">Token</a><a href="#faq">FAQ</a></nav></header>
+<header><b><img src="logo.png" alt="" width="40" height="40">Krutez</b><nav aria-label="Main"><a href="#transfers">Transfers</a><a href="#market">Market</a><a href="#wallets">Wallets</a><a href="#explorer">Explorer</a><a href="#agents">Agents</a><a href="#pricing">Pricing</a><a href="#whitepaper">Whitepaper</a><a href="#roadmap">Roadmap</a><a href="#token">Token</a><a href="#faq">FAQ</a></nav></header>
 
 <style>
 #transfers{padding-top:34px}.head{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px 40px;align-items:end;margin-bottom:18px}.head p{margin:0 0 14px}
@@ -150,7 +153,7 @@ footer{display:flex;flex-wrap:wrap;gap:10px 40px;justify-content:space-between}f
 <details><summary>How accurate is the data?</summary><p>It comes from the Bitcoin ledger. The price and block height are checked against a second source, and Krutez tells you when they disagree. Pending transfers can still be replaced or cancelled, so wait for confirmation. Wallet status is a judgement based on the last spend, not proof.</p></details>
 <details><summary>What happens to the addresses I check?</summary><p>They are sent to an outside Bitcoin data provider to look up the public history. Your agents are saved only in your browser.</p></details>
 </div></section>
-<footer class="band coal"><p><b style="font-size:23px">Krutez</b><br>Read-only Bitcoin tracking. Not financial advice.</p><p class="small"><a href="#pricing">Pricing</a> &nbsp; <a href="#whitepaper">Whitepaper</a> &nbsp; <a href="#roadmap">Roadmap</a> &nbsp; <a href="#token">Token</a> &nbsp; <a href="#faq">FAQ</a></p></footer>
+<footer class="band coal"><p><b style="font-size:23px"><img src="logo.png" alt="" width="56" height="56">Krutez</b>Read-only Bitcoin tracking. Not financial advice.</p><p class="small"><a href="#pricing">Pricing</a> &nbsp; <a href="#whitepaper">Whitepaper</a> &nbsp; <a href="#roadmap">Roadmap</a> &nbsp; <a href="#token">Token</a> &nbsp; <a href="#faq">FAQ</a></p></footer>
 <div id="toast" role="status" hidden></div>
 
 <script>
