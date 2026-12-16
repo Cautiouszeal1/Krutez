@@ -59,7 +59,16 @@ const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
 const num = (v, lo, hi, d = 0) => Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
 const ADDR = /^(bc1[02-9ac-hj-np-z]{11,71}|[13][1-9A-HJ-NP-Za-km-z]{25,34})$/;
 const rows = (v, n, f) => (Array.isArray(v) ? v : []).slice(0, n).map(x => x && typeof x === 'object' ? f(x) : null).filter(Boolean);
+const one = (v, list) => list.includes(v) ? v : list[0];
+const CARDS = ['watch', 'alerts', 'agents', 'ai'];
+const cards = v => (Array.isArray(v) ? v : []).filter((x, i, a) => CARDS.includes(x) && a.indexOf(x) === i);
+const time = (v, d) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : d;
+const prefs = p => p && typeof p === 'object' ? {
+  name: str(p.name, 24), look: one(p.look, ['ash', 'paper', 'night']), size: one(p.size, ['normal', 'large']), cur: one(p.cur, ['USD', 'NGN', 'EUR', 'GBP']),
+  first: p.first !== false, order: cards(p.order), hide: cards(p.hide), sound: p.sound === true, quiet: p.quiet === true, qf: time(p.qf, '22:00'), qt: time(p.qt, '07:00'), min: one(p.min, [10, 1, 100, 1000])
+} : undefined;
 const clean = d => ({
+  prefs: prefs(d.prefs),
   watch: rows(d.watch, 20, w => ADDR.test(w.a) ? { a: w.a, n: str(w.n, 30) || 'Wallet', bal: num(w.bal, 0, 21e6), base: num(w.base, 0, 21e6), label: str(w.label, 20), t: num(w.t, 0, 1e14) } : null),
   agents: rows(d.agents, 30, a => ['size', 'wallet', 'wake', 'above', 'below', 'fee'].includes(a.type) && (a.type !== 'wallet' || ADDR.test(a.addr)) ? { id: num(a.id, 0, 1e15), name: str(a.name, 40) || 'Agent', type: a.type, btc: num(a.btc, 0, 1e9), years: num(a.years, 1, 15, 5), addr: a.type === 'wallet' ? a.addr : '', cool: num(a.cool, 0, 1440, 1), on: a.on !== false } : null),
   ai: rows(d.ai, 20, a => a.name && a.goal ? { name: str(a.name, 60), goal: str(a.goal, 1200), steps: str(a.steps, 2500), material: str(a.material, 200), web: a.web === true } : null),
