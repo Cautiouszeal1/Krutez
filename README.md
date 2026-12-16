@@ -18,9 +18,10 @@ Not financial advice.
 
 ## AI agent settings
 
-Set these in the hosting dashboard, never in this repository.
+Set these in the hosting dashboard, never in this repository. Redeploy after a change.
 
-- `ANTHROPIC_API_KEY`: the AI key (required)
-- `KV_REST_API_URL` and `KV_REST_API_TOKEN`: the Redis database that counts daily use (required)
-- `DAILY_LIMIT`: AI tasks a day for the whole site, 100 if not set
-- `VISITOR_LIMIT`: AI tasks a day for each visitor, 10 if not set
+- `GROQ_API_KEY`: key for the free AI service. This is the only setting the builder needs.
+- `DAILY_LIMIT` and `VISITOR_LIMIT`: AI tasks a day for the whole site (80) and for each visitor (8)
+- `KV_REST_API_URL` and `KV_REST_API_TOKEN`: optional Redis database for exact daily counts
+
+For a paid service with web search, set `ANTHROPIC_API_KEY` and the Redis settings, and leave `GROQ_API_KEY` out.
