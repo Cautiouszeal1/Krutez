@@ -6,6 +6,11 @@ A read-only Bitcoin tracker: large transfers, market dashboard, wallet checks an
 
 The site is `index.html`, with one server function in `api/agent.js`. There is nothing to build.
 
+## Documents
+
+- `whitepaper.html` and `krutez-whitepaper.pdf`: the full whitepaper
+- `tokenomics.html`, `KRTZ-Tokenomics.xlsx` and `KRTZ-Unlock-Schedule.csv`: the proposed token schedule
+
 ## Current limits
 
 - Agents run only while the page is open.
