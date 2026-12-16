@@ -4,7 +4,7 @@
 
 A read-only Bitcoin tracker: large transfers, market dashboard, wallet checks and watchlist, transaction explorer and alert agents.
 
-The site is `index.html`, with one server function in `api/agent.js`. There is nothing to build.
+The site is `index.html`, with two server functions: `api/agent.js` for AI agents and `api/account.js` for accounts. There is nothing to build.
 
 ## Documents
 
@@ -27,6 +27,6 @@ Set these in the hosting dashboard, never in this repository. Redeploy after a c
 
 - `GROQ_API_KEY`: key for the free AI service. This is the only setting the builder needs.
 - `DAILY_LIMIT` and `VISITOR_LIMIT`: AI tasks a day for the whole site (80) and for each visitor (8)
-- `KV_REST_API_URL` and `KV_REST_API_TOKEN`: optional Redis database for exact daily counts
+- `KV_REST_API_URL` and `KV_REST_API_TOKEN`: Redis database. Needed for accounts and the dashboard, and gives exact daily counts
 
 For a paid service with web search, set `ANTHROPIC_API_KEY` and the Redis settings, and leave `GROQ_API_KEY` out.
