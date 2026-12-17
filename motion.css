@@ -1,0 +1,47 @@
+/* Krutez motion. Everything here needs the class "mo", which motion.js adds only when movement is welcome. */
+.dial,.stops,#prog,.demo{display:none}
+.mo #prog{display:block;position:absolute;left:0;right:0;bottom:-2px;height:3px;background:var(--ember);transform:scaleX(0);transform-origin:0 50%;pointer-events:none}
+/* headings rise out of their own line, word by word */
+.mo .wd{display:inline-block;overflow:hidden;vertical-align:top;padding:.06em .04em .16em 0;margin:-.06em -.04em -.16em 0}
+.mo .wd>span{display:inline-block;transform:translateY(125%);transition:transform .75s cubic-bezier(.16,.9,.25,1);transition-delay:calc(var(--i)*45ms)}
+.mo .seen .wd>span,.mo .seen.wd>span{transform:none}
+/* panels open from the left, one after another */
+.mo .wipe>*{clip-path:inset(0 100% 0 0);transition:clip-path .7s cubic-bezier(.3,.8,.2,1);transition-delay:calc(var(--i)*110ms)}
+.mo .wipe.seen>*{clip-path:inset(-6px)}
+/* a wallet goes quiet as it crosses the four stages */
+.mo #wallets{overflow-x:clip}.mo .life{position:relative}.mo .walk{position:absolute;left:0;top:-13px;width:100%;pointer-events:none;clip-path:none!important}.mo .walk::before{content:"";position:absolute;left:14px;width:26px;height:26px;border-radius:50%;background:#ff7a45;box-shadow:0 0 0 4px var(--pale)}
+.mo .seen .walk{animation:walk 6s .9s cubic-bezier(.7,0,.3,1) both}.mo .seen .walk::before{animation:fadecoin 6s .9s linear both}
+@keyframes walk{0%,12%{transform:none}28%,40%{transform:translateX(25%)}56%,68%{transform:translateX(50%)}86%,100%{transform:translateX(75%)}}
+@keyframes fadecoin{0%,12%{background:#ff7a45}28%,40%{background:#d98a66}56%,68%{background:#a39d93}86%,100%{background:#76726a}}
+@media(max-width:700px){.mo .walk{display:none}}
+/* tokens */
+.mo #alloc .al i{transform:scaleX(0);transform-origin:0 50%;transition:transform 1s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--i)*90ms)}.mo #alloc.seen .al i{transform:none}
+.mo #unlock{clip-path:inset(0 100% 0 0);transition:clip-path 2s cubic-bezier(.5,.1,.2,1)}.mo #unlock.seen{clip-path:inset(0)}
+/* where the coins go: a worked example until someone looks up a transaction */
+.mo .demo{display:block;max-width:820px;margin-top:26px}.demo svg{display:block;width:100%;height:auto;overflow:visible}.demo text{font:800 32px "Schibsted Grotesk",sans-serif;text-anchor:middle;fill:#1d1c1a}.demo .lab{font-weight:600;font-size:26px;fill:var(--ink)}.demo p{margin:10px 0 0}
+.demo g{animation:8s linear 2 both paused}.demo.seen g{animation-play-state:running}.demo .c5{animation-name:c5}.demo .c48{animation-name:c48}.demo .c2{animation-name:c2}
+@keyframes c5{0%,8%{transform:translateX(130px);opacity:1;animation-timing-function:cubic-bezier(.6,0,.2,1)}25%{transform:translateX(430px);opacity:1}28%{transform:translateX(430px);opacity:1}28.1%,100%{transform:translateX(430px);opacity:0}}
+@keyframes c48{0%,28%{transform:translateX(430px);opacity:0}28.1%,34%{transform:translateX(430px);opacity:1;animation-timing-function:cubic-bezier(.6,0,.2,1)}50%,100%{transform:translateX(130px);opacity:1}}
+@keyframes c2{0%,28%{transform:translateX(530px);opacity:0}28.1%,52%{transform:translateX(530px);opacity:1;animation-timing-function:cubic-bezier(.6,0,.2,1)}68%,100%{transform:translateX(790px);opacity:1}}
+/* Defence */
+.mo #shout{position:relative;isolation:isolate;overflow:hidden}.mo #shout.l1,.mo #shout.l2{background:var(--bg)}.mo #shout.l1::before,.mo #shout.l2::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--ember);animation:burst .55s cubic-bezier(.3,.7,.2,1) both}.mo #shout.l1::before{background:var(--hot)}
+@keyframes burst{from{clip-path:circle(0 at 60px 50px)}to{clip-path:circle(150% at 60px 50px)}}
+.mo #shout.l1>*,.mo #shout.l2>*,.mo #shout.l0>*{animation:up .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:.08s}@keyframes up{from{transform:translateY(16px);opacity:0}}
+.twin mark{background:none;animation:mark .3s both paused;animation-delay:calc(.8s + var(--i)*45ms)}.seen .twin mark,.twin.seen mark{animation-play-state:running}@keyframes mark{to{background:#ff7a45}}
+/* live data */
+.mo #plot .new{transform-box:fill-box;transform-origin:center;animation:land .7s cubic-bezier(.2,1.5,.4,1) both}@keyframes land{from{transform:scale(0)}}
+/* questions open smoothly where the browser can do it */
+@supports (interpolate-size:allow-keywords){.mo{interpolate-size:allow-keywords}.mo details::details-content{height:0;overflow:clip;transition:height .32s ease,content-visibility .32s allow-discrete}.mo details[open]::details-content{height:auto}}
+/* the road: on a small screen a coin rolls down the line as you scroll */
+.mo #road{position:relative}.mo #roadmap:not(.pinned) #road{padding-left:36px}.mo #roadmap:not(.pinned) #road::before{content:"";position:absolute;left:11px;top:0;bottom:0;border-left:2px solid #55524d}
+.coin{display:none}.mo #roadmap:not(.pinned) .coin{display:block;position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:var(--hot);padding:0!important;border:0!important;will-change:transform}.mo #roadmap:not(.pinned) .trace{display:block;position:absolute;left:11px;top:0;width:2px;height:100%;background:var(--hot);transform-origin:0 0;transform:scaleY(0);padding:0!important;border:0!important}.trace{display:none}
+.mo #roadmap:not(.pinned) #road strong{transition:color .4s}.mo #roadmap:not(.pinned) #road>li:not(.lit) strong{color:#a5a199}.mo #roadmap:not(.pinned) #road>.lit strong{color:var(--hot)}
+/* the road: on a large screen the ring fills, one piece for each stage */
+.pinned#roadmap{padding:0}.pinned .pin{position:sticky;top:62px;height:calc(100vh - 62px);display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,.8fr) minmax(0,1.2fr);gap:10px 64px;padding:clamp(22px,4vh,44px) max(16px,calc((100% - 1240px)/2),4vw) 26px;overflow:hidden}
+.pinned .pin>h2{grid-area:1/1;margin:0}.pinned .pin>p{grid-area:1/2;margin:0;align-self:end;max-width:60ch}
+.pinned .dial{display:block;grid-area:2/1;position:relative;align-self:center;justify-self:center;width:min(100%,56vh,470px);aspect-ratio:1}.dial svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}.dial b{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:clamp(44px,6vw,84px);line-height:.98;letter-spacing:-.045em;font-weight:800;white-space:pre-line}.dial b.span{font-size:clamp(34px,4.4vw,62px)}
+.pinned #road{grid-area:2/2;margin:0;position:relative}.pinned #road>li{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:14px;border:0;padding:0;opacity:0;transform:translateY(70px);transition:opacity .32s,transform .6s cubic-bezier(.2,.8,.2,1);pointer-events:none}.pinned #road>.past{transform:translateY(-70px)}.pinned #road>.cur{opacity:1;transform:none;transition-delay:.06s}
+.pinned #road strong{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.pinned #road h3{font-size:clamp(38px,4.6vw,66px);line-height:1;letter-spacing:-.035em;font-weight:800}.pinned #road .small{display:block;font-size:18px;font-weight:700;color:var(--sc);margin-top:10px}.pinned #road ul{font-size:clamp(16px,1.35vw,19px);line-height:1.4;max-width:58ch}.pinned #road ul li{transform:translateX(34px);opacity:0;transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .3s;transition-delay:calc(.08s + var(--i)*45ms)}.pinned #road .cur ul li{transform:none;opacity:1}.pinned #road em{font-weight:600}
+.pinned .stops{display:block;grid-area:3/1/4/3;position:relative;margin-top:8px}.stops::before,.stops i{content:"";position:absolute;left:0;top:11px;height:2px;width:100%;background:#55524d}.stops i{background:var(--hot);transform-origin:0 50%;transform:scaleX(0)}.stops u{position:absolute;left:0;top:0;width:100%;pointer-events:none;z-index:1}.stops u::before{content:"";position:absolute;left:-12px;width:24px;height:24px;border-radius:50%;background:var(--hot)}
+.stops div{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));position:relative}.stops button{background:none;color:#bab7b0;border-radius:0;padding:30px 4px 6px 0;min-height:0;font-size:15px;justify-content:flex-start;white-space:nowrap}.stops button:hover{background:none;color:#fff}.stops [aria-current]{color:#fff}
+#still{background:none;color:inherit;padding:6px 0;min-height:0;font-size:14px;font-weight:500;text-decoration:underline}#still:hover{color:var(--hot)}

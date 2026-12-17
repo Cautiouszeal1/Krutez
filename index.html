@@ -7,6 +7,7 @@
 <meta property="og:type" content="website"><meta property="og:url" content="https://krutez.com/"><meta property="og:title" content="Krutez"><meta property="og:description" content="Track large Bitcoin transfers, check if a wallet is active or dead, set agents to alert you, and check an address or message for scams."><meta property="og:image" content="https://krutez.com/preview.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="font.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:"Schibsted Grotesk";src:url(font.woff2) format("woff2");font-weight:400 900;font-display:swap}</style>
+<link rel="stylesheet" href="motion.css">
 <style>
 :root{color-scheme:light;--bg:#cdcbc6;--pale:#e4e2dd;--ink:#1d1c1a;--mid:#4b4945;--line:#a9a69f;--coal:#2a2927;--ember:#a52d08;--hot:#ff7a45;--et:#a52d08;--btn:#1d1c1a;--btnt:#fff;--field:#f3f2ef}
 [data-look=paper]{--bg:#faf8f4;--pale:#eeebe5;--line:#d3cfc7}
@@ -279,7 +280,7 @@ const draw=()=>{const s=$('plot'),W=s.clientWidth,H=340,L=64,now=Date.now(),min=
  const y=v=>H-34-Math.min(4,Math.log10(Math.max(1,v)))/4*(H-76),x=t=>L+(1-(now-t)/36e5)*(W-L-30),R=b=>Math.min(30,3+Math.sqrt(b)*.55);
  let o=[1,10,100,1000,10000].map(v=>`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#45433f"/><text x="12" y="${y(v)+4}">${v.toLocaleString('en')}</text>`).join('')+`<text x="12" y="20">BTC</text><text x="${L}" y="${H-9}">1 hour ago</text><text x="${W-14}" y="${H-9}" text-anchor="end">Now</text>`;
  const a=txs.filter(t=>t.btc>=min&&now-t.t<36e5).sort((p,q)=>q.btc-p.btc).slice(0,700);
- o+=a.map(t=>`<circle cx="${x(t.t)}" cy="${y(t.btc)}" r="${R(t.btc)}" fill="${t.btc>=500?'#ff7a45':'#bdbab3'}" fill-opacity="${t.btc>=500?.88:.6}" stroke="#2a2927"><title>${fmt(t.btc)} BTC, ${ago(t.t)}</title></circle>`).join('');
+ o+=a.map(t=>`<circle data-i="${esc(t.id.slice(-16))}" cx="${x(t.t)}" cy="${y(t.btc)}" r="${R(t.btc)}" fill="${t.btc>=500?'#ff7a45':'#bdbab3'}" fill-opacity="${t.btc>=500?.88:.6}" stroke="#2a2927"><title>${fmt(t.btc)} BTC, ${ago(t.t)}</title></circle>`).join('');
  if(a[0]){const r=R(a[0].btc),X=x(a[0].t),e=X>W*.6;o+=`<text class="big" x="${X+(e?-r-8:r+8)}" y="${y(a[0].btc)+4}" text-anchor="${e?'end':'start'}">${fmt(a[0].btc)} BTC</text>`}
  else o+=`<text x="${(W+L)/2}" y="${H/2-8}" text-anchor="middle">${txs.length?'No transfers this size yet':'Reading the latest blocks…'}</text>`;s.innerHTML=o};
 const list=()=>{const min=+$('min').value,a=txs.filter(t=>t.btc>=min).sort((p,q)=>q.t-p.t||q.btc-p.btc).slice(0,10);
@@ -586,4 +587,5 @@ const uchart=()=>{const s=$('unlock'),W=s.clientWidth,H=400,L=44,R=8,B=30;if(!W)
 const ro=new ResizeObserver(()=>{draw();uchart()});ro.observe($('plot'));ro.observe($('unlock'));
 showAgents();showAlerts();showWatch();kind();draw();start();
 }
-</script></body></html>
+</script>
+<script src="motion.js"></script></body></html>
