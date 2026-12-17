@@ -1,0 +1,13 @@
+#!/bin/sh
+# Runs every server and rules test. Needs Node 20 or newer and a Redis server on port 6399. It uses test accounts only.
+set -e
+cd "$(dirname "$0")"
+for f in ../*.js ../api/*.js ../api/_lib/*.js; do node --check "$f"; done
+# The site refuses inline scripts, so a page that has one is broken.
+if grep -nE '<script>|<[^>]+ on[a-z]+="' ../*.html; then echo "Inline code found"; exit 1; fi
+node rules.js
+node signatures.js
+node server.js & P=$!
+trap 'kill $P' EXIT
+sleep 2
+node security.js

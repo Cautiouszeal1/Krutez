@@ -1,0 +1,24 @@
+// Checks shared by every Krutez server function.
+// Only the real website may use the functions. Copies on other hostnames, including old deployments, are refused.
+const HOSTS = () => (process.env.SITE_HOSTS || 'krutez.com,www.krutez.com').split(',').map(h => h.trim().toLowerCase());
+const host = req => { const h = String(req.headers.host || '').toLowerCase(); return HOSTS().includes(h) ? h : ''; };
+const sameSite = req => { const h = host(req); if (!h) return false; try { return new URL(req.headers.origin).host === h; } catch { return false; } };
+
+// The visitor's network address, set by the host. One IPv6 customer owns a whole /64 block, so the block counts as one visitor.
+const ip = req => {
+  const a = String(req.headers['x-real-ip'] || req.headers['x-vercel-forwarded-for'] || 'unknown').split(',')[0].trim().toLowerCase();
+  if (!a.includes(':') || a.includes('.')) return a.replace(/^::ffff:/, '');
+  const [l, r] = a.split('::'), left = l ? l.split(':') : [], right = r ? r.split(':') : [];
+  const all = a.includes('::') ? [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right] : left;
+  return all.slice(0, 4).map(x => x.replace(/^0+(?=.)/, '')).join(':') + '::/64';
+};
+
+// The request body as an object, or null if it is missing, malformed or larger than this function needs.
+const body = (req, max) => {
+  if (Number(req.headers['content-length']) > max) return null;
+  let b; try { b = req.body; } catch { return null; }
+  if (!b || typeof b !== 'object' || Array.isArray(b) || Buffer.byteLength(JSON.stringify(b)) > max) return null;
+  return b;
+};
+
+module.exports = { host, sameSite, ip, body };

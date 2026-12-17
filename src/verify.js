@@ -4,7 +4,7 @@ import { ed25519 } from '@noble/curves/ed25519.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { ripemd160 } from '@noble/hashes/legacy.js';
 import { keccak_256 } from '@noble/hashes/sha3.js';
-import { segwit, b58check, b58decode, toB58check, toSegwit, hex, unhex, readAddress } from './addr.js';
+import { segwit, b58check, b58decode, toB58check, toSegwit, hex, unhex, readAddress, toChecksum } from './addr.js';
 const enc = s => new TextEncoder().encode(s), cat = (...a) => Uint8Array.from(a.flatMap(x => [...x]));
 const h160 = b => ripemd160(sha256(b)), dsha = b => sha256(sha256(b));
 const tagged = (t, b) => { const h = sha256(enc(t)); return sha256(cat(h, h, b)); };
@@ -57,4 +57,4 @@ const btc = (address, message, sig) => { const s = bytes(String(sig).replace(/^s
 const CHAIN = { btc: 'Bitcoin', evm: 'Ethereum', sol: 'Solana' };
 const wallet = (chain, address) => { const a = CHAIN[chain] && typeof address === 'string' && address.length < 100 ? readAddress(address) : null; return a && a.ok && a.chain === CHAIN[chain] ? (chain === 'evm' ? a.address.toLowerCase() : a.address) : null; };
 const verify = (chain, address, message, signature) => { try { return { btc, evm, sol }[chain](address, message, signature) === true; } catch { return false; } };
-export { wallet, verify, readAddress };
+export { wallet, verify, readAddress, toChecksum };

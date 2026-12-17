@@ -2,6 +2,7 @@
 // Free service: set GROQ_API_KEY. The usage counter database is optional there, because a free plan cannot run up a bill.
 // Paid service with web search: set ANTHROPIC_API_KEY. It refuses to run without the counter database.
 const crypto = require('crypto');
+const { sameSite, ip: visitor, body } = require('./_lib/guard.js');
 
 const env = process.env;
 const FREE = () => Boolean(env.GROQ_API_KEY);
@@ -31,8 +32,7 @@ const redis = async commands => {
 // Daily counters, per visitor and for the whole site. Addresses are stored only as a one-day hash.
 const keys = req => {
   const day = new Date().toISOString().slice(0, 10);
-  const ip = String(req.headers['x-real-ip'] || req.headers['x-vercel-forwarded-for'] || 'unknown').split(',')[0].trim();
-  const id = crypto.createHmac('sha256', KEY()).update(day + ip).digest('hex').slice(0, 24);
+  const id = crypto.createHmac('sha256', KEY()).update(day + visitor(req)).digest('hex').slice(0, 24);
   return ['krutez:v:' + day + ':' + id, 'krutez:all:' + day];
 };
 // Without a database, count in memory. This is approximate: it restarts when the server does.
@@ -156,12 +156,10 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Not allowed.' });
   let held = null;
   try {
-    let host = '';
-    try { host = new URL(req.headers.origin).host; } catch {}
-    if (!host || host !== req.headers.host) throw new Problem(403, 'Open this from the Krutez website.');
+    if (!sameSite(req)) throw new Problem(403, 'Open this from the Krutez website.');
     if (!ready()) throw new Problem(503, 'AI agents are not switched on yet.');
-    const b = req.body;
-    if (!b || typeof b !== 'object') throw new Problem(400, 'The request could not be read.');
+    const b = body(req, 120000);
+    if (!b) throw new Problem(400, 'The request could not be read.');
     const deadline = Date.now() + 54000;
     let call, shape;
     if (b.mode === 'create') {
