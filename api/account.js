@@ -2,6 +2,7 @@
 // Passwords and recovery codes are stored only as salted scrypt hashes. Session tokens are stored only as SHA-256 hashes.
 const crypto = require('crypto');
 const { promisify } = require('util');
+const { wallet: readWallet, verify } = require('./_lib/verify.js');
 const scrypt = promisify(crypto.scrypt);
 
 const env = process.env;
@@ -31,7 +32,10 @@ const same = (a, b) => a.length === b.length && crypto.timingSafeEqual(Buffer.fr
 const LETTERS = 'ABCDEFGHJKMNPQRSTVWXYZ23456789';
 const newCode = () => Array.from({ length: 20 }, () => LETTERS[crypto.randomInt(LETTERS.length)]).join('').replace(/(.{5})(?=.)/g, '$1-');
 const plainCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-const K = { user: n => 'kz:u:' + n, data: n => 'kz:d:' + n, session: t => 'kz:s:' + sha(t) };
+const K = { user: n => 'kz:u:' + n, data: n => 'kz:d:' + n, session: t => 'kz:s:' + sha(t), ask: n => 'kz:n:' + sha(n) };
+// Wallet accounts get a name made from the address, so one wallet always opens the same account.
+const walletName = (chain, address) => 'w_' + sha(chain + ':' + address).slice(0, 16), IS_WALLET = /^w_[0-9a-f]{16}$/;
+const CHAINS = { btc: 'Bitcoin', evm: 'Ethereum', sol: 'Solana' };
 
 const ip = req => String(req.headers['x-real-ip'] || req.headers['x-vercel-forwarded-for'] || 'unknown').split(',')[0].trim();
 const limit = async (key, max, seconds) => {
@@ -72,9 +76,10 @@ const clean = d => ({
   watch: rows(d.watch, 20, w => ADDR.test(w.a) ? { a: w.a, n: str(w.n, 30) || 'Wallet', bal: num(w.bal, 0, 21e6), base: num(w.base, 0, 21e6), label: str(w.label, 20), t: num(w.t, 0, 1e14) } : null),
   agents: rows(d.agents, 30, a => ['size', 'wallet', 'wake', 'above', 'below', 'fee'].includes(a.type) && (a.type !== 'wallet' || ADDR.test(a.addr)) ? { id: num(a.id, 0, 1e15), name: str(a.name, 40) || 'Agent', type: a.type, btc: num(a.btc, 0, 1e9), years: num(a.years, 1, 15, 5), addr: a.type === 'wallet' ? a.addr : '', cool: num(a.cool, 0, 1440, 1), on: a.on !== false } : null),
   ai: rows(d.ai, 20, a => a.name && a.goal ? { name: str(a.name, 60), goal: str(a.goal, 1200), steps: str(a.steps, 2500), material: str(a.material, 200), web: a.web === true } : null),
+  book: rows(d.book, 50, x => /^[A-Za-z0-9]{25,90}$/.test(x.a) ? { a: x.a, n: str(x.n, 30) || 'Saved address' } : null),
   alerts: rows(d.alerts, 50, a => ({ n: str(a.n, 40), msg: str(a.msg, 240), t: num(a.t, 0, 1e14), id: /^[0-9a-f]{64}$/.test(a.id) ? a.id : '' }))
 });
-const EMPTY = { watch: [], agents: [], ai: [], alerts: [] };
+const EMPTY = { watch: [], agents: [], ai: [], book: [], alerts: [] };
 // Save only if nobody else saved since this device last read the record.
 const SWAP = "if redis.call('EXISTS',KEYS[2])==0 then return -2 end local c=redis.call('GET',KEYS[1]) local r=0 if c then r=cjson.decode(c).rev end if r~=tonumber(ARGV[1]) then return -1 end redis.call('SET',KEYS[1],ARGV[2]) return r+1";
 const readData = raw => { const d = raw ? JSON.parse(raw) : null; return d ? { rev: d.rev, data: d.data } : { rev: 0, data: EMPTY }; };
@@ -98,7 +103,9 @@ const whoami = async req => {
   return { name: s.name, user, token, ...readData(d) };
 };
 const must = async req => { const me = await whoami(req); if (!me) throw new Problem(401, 'Please log in again.'); return me; };
-const profile = (name, r) => ({ user: name, rev: r.rev, data: r.data });
+const profile = (name, r, wallet) => ({ user: name, rev: r.rev, data: { ...EMPTY, ...r.data }, ...(wallet ? { wallet } : {}) });
+const NOBODY = { salt: '00', hash: '0'.repeat(64), rsalt: '00', rhash: '0'.repeat(64) };
+const lock = u => { if (!u.hash) throw new Problem(400, 'This account opens with a wallet and has no password.'); return u; };
 const makeUser = async (secret, code, v, created) => {
   const salt = crypto.randomBytes(16).toString('hex'), rsalt = crypto.randomBytes(16).toString('hex');
   const [h, rh] = await Promise.all([hash(secret, salt), hash(plainCode(code), rsalt)]);
@@ -108,7 +115,7 @@ const makeUser = async (secret, code, v, created) => {
 const actions = {
   async signup(b, req, res) {
     const name = username(b.name);
-    if (RESERVED.test(name)) throw new Problem(400, 'That username is reserved. Choose another one.');
+    if (RESERVED.test(name) || IS_WALLET.test(name)) throw new Problem(400, 'That username is reserved. Choose another one.');
     const pass = password(b.password, name);
     await limit('signup:' + ip(req), 5, 3600);
     const code = newCode();
@@ -123,11 +130,34 @@ const actions = {
     await limit('login:' + ip(req) + ':' + name, 8, 900);
     await limit('login-name:' + name, 60, 3600);
     const [u, d] = await redis(['GET', K.user(name)], ['GET', K.data(name)]);
-    const user = u ? JSON.parse(u) : { salt: '00', hash: '0'.repeat(64) };
+    const user = { ...NOBODY, ...(u ? JSON.parse(u) : {}) };
     const good = same(await hash(pass, user.salt), user.hash); // same work whether or not the name exists
-    if (!u || !good) throw new Problem(401, 'The username or password is wrong.');
+    if (!u || !good || !JSON.parse(u).hash) throw new Problem(401, 'The username or password is wrong.');
     await openSession(res, name, user.v);
     return profile(name, readData(d));
+  },
+  // Step 1 of wallet login: a message that works once, for five minutes, for one address.
+  async challenge(b, req) {
+    await limit('ask:' + ip(req), 40, 900);
+    const address = readWallet(b.chain, b.address);
+    if (!address) throw new Problem(400, 'That wallet address could not be read.');
+    const id = crypto.randomBytes(16).toString('hex');
+    const message = `Log in to Krutez\n\nThis only proves that the wallet is yours. It can't move coins and costs nothing.\n\nWebsite: ${req.headers.host}\n${CHAINS[b.chain]} address: ${address}\nCode: ${id}\nTime: ${new Date().toISOString()}`;
+    await redis(['SET', K.ask(id), JSON.stringify({ chain: b.chain, address, message }), 'EX', 300]);
+    return { id, message };
+  },
+  // Step 2: check the signature, then open the account or create it.
+  async wallet(b, req, res) {
+    await limit('wallet:' + ip(req), 30, 900);
+    const [raw] = await redis(['GETDEL', K.ask(String(b.id || '').slice(0, 64))]);
+    if (!raw) throw new Problem(400, 'That login request ran out. Connect the wallet again.');
+    const { chain, address, message } = JSON.parse(raw);
+    if (typeof b.signature !== 'string' || !verify(chain, address, message, b.signature)) throw new Problem(401, 'The signature did not match this wallet. Use a single-owner wallet and try again.');
+    const name = walletName(chain, address), fresh = JSON.stringify({ wallet: { chain, address }, v: crypto.randomUUID(), created: Date.now() });
+    const [made, u, d] = await redis(['SET', K.user(name), fresh, 'NX'], ['GET', K.user(name)], ['GET', K.data(name)]);
+    const user = JSON.parse(u);
+    await openSession(res, name, user.v);
+    return { ...profile(name, readData(d), user.wallet), made: Boolean(made) };
   },
   async logout(b, req, res) {
     const t = cookie(req);
@@ -148,7 +178,7 @@ const actions = {
   async password(b, req, res) {
     const me = await must(req);
     await limit('change:' + me.name, 10, 3600);
-    if (!same(await hash(String(b.current || '').slice(0, 200), me.user.salt), me.user.hash)) throw new Problem(403, 'The current password is wrong.');
+    if (!same(await hash(String(b.current || '').slice(0, 200), lock(me.user).salt), me.user.hash)) throw new Problem(403, 'The current password is wrong.');
     const pass = password(b.password, me.name), v = crypto.randomUUID(), salt = crypto.randomBytes(16).toString('hex');
     await redis(['SET', K.user(me.name), JSON.stringify({ ...me.user, salt, hash: await hash(pass, salt), v }), 'XX'], ['DEL', K.session(me.token)]);
     await openSession(res, me.name, v);
@@ -159,9 +189,9 @@ const actions = {
     await limit('recover:' + ip(req), 10, 3600);
     await limit('recover-name:' + name, 20, 3600);
     const [u, d] = await redis(['GET', K.user(name)], ['GET', K.data(name)]);
-    const user = u ? JSON.parse(u) : { rsalt: '00', rhash: '0'.repeat(64) };
+    const user = { ...NOBODY, ...(u ? JSON.parse(u) : {}) };
     const good = same(await hash(plainCode(b.code).slice(0, 40), user.rsalt), user.rhash);
-    if (!u || !good) throw new Problem(401, 'The username or recovery code is wrong.');
+    if (!u || !good || !JSON.parse(u).rhash) throw new Problem(401, 'The username or recovery code is wrong.');
     const code = newCode(), v = crypto.randomUUID();
     await redis(['SET', K.user(name), await makeUser(pass, code, v, user.created), 'XX']);
     await openSession(res, name, v);
@@ -170,7 +200,7 @@ const actions = {
   async remove(b, req, res) {
     const me = await must(req);
     await limit('change:' + me.name, 10, 3600);
-    if (!same(await hash(String(b.current || '').slice(0, 200), me.user.salt), me.user.hash)) throw new Problem(403, 'The password is wrong.');
+    if (me.user.hash ? !same(await hash(String(b.current || '').slice(0, 200), me.user.salt), me.user.hash) : b.current !== 'DELETE') throw new Problem(403, me.user.hash ? 'The password is wrong.' : 'Type DELETE in capital letters to confirm.');
     await redis(['DEL', K.user(me.name), K.data(me.name), K.session(me.token)]);
     setCookie(res, '');
     return { user: null };
@@ -183,7 +213,7 @@ module.exports = async (req, res) => {
     if (req.method === 'GET') {
       if (!ready()) return res.status(200).json({ ready: false, user: null });
       const me = await whoami(req);
-      return res.status(200).json({ ready: true, ...(me ? profile(me.name, me) : { user: null }) });
+      return res.status(200).json({ ready: true, ...(me ? profile(me.name, me, me.user.wallet) : { user: null }) });
     }
     if (req.method !== 'POST') throw new Problem(405, 'Not allowed.');
     let host = '';

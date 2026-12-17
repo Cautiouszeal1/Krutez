@@ -30,3 +30,10 @@ Set these in the hosting dashboard, never in this repository. Redeploy after a c
 - `KV_REST_API_URL` and `KV_REST_API_TOKEN`: Redis database. Needed for accounts and the dashboard, and gives exact daily counts
 
 For a paid service with web search, set `ANTHROPIC_API_KEY` and the Redis settings, and leave `GROQ_API_KEY` out.
+
+## Accounts, wallets and Krutez Defence
+
+- `tools.js` and `api/_lib/verify.js` are built from `src/` with esbuild. They include @noble/hashes and @noble/curves (MIT).
+- Without a database, accounts are kept in the visitor's browser: AES-GCM, with a key made from the password (PBKDF2, 310,000 rounds). With `KV_REST_API_URL` and `KV_REST_API_TOKEN` set, accounts sync to every device.
+- `api/account.js` proves wallet ownership with a login message that works once for five minutes (Bitcoin, Ethereum, Solana).
+- `api/shield.js` compares website names and addresses with public warning lists. Nothing that is checked is stored.
