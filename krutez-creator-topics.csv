@@ -1,0 +1,63 @@
+﻿Theme,Topic,What to cover,How to bring in Krutez
+Whales and big money,"What happens when someone moves 1,000 BTC?",Follow one real transfer from the first sighting to confirmation.,Show one large transfer on Krutez and walk through what it does and doesn't tell you.
+Whales and big money,Does a whale transfer mean the price will drop?,Explain why one transfer predicts nothing on its own.,Show one large transfer on Krutez and walk through what it does and doesn't tell you.
+Whales and big money,Why exchanges move huge amounts every day,Many big transfers are only housekeeping between an exchange's own wallets.,Show one large transfer on Krutez and walk through what it does and doesn't tell you.
+Whales and big money,How to read a whale alert without panicking,Give three questions to ask before you react.,Show one large transfer on Krutez and walk through what it does and doesn't tell you.
+Whales and big money,The trick that makes transfers look bigger: change,A wallet can send 500 BTC and get 480 back. Explain it with a banknote.,Show one large transfer on Krutez and walk through what it does and doesn't tell you.
+Whales and big money,Can a whale hide on Bitcoin?,"Every transfer is public, but names are not. Explain the difference.",Show one large transfer on Krutez and walk through what it does and doesn't tell you.
+Whales and big money,I watched Bitcoin whales for 24 hours,"Keep a diary: how many, how big, and what surprised you.",Show one large transfer on Krutez and walk through what it does and doesn't tell you.
+Whales and big money,How big is big?,"Compare 10, 100 and 1,000 BTC in your own currency.",Show one large transfer on Krutez and walk through what it does and doesn't tell you.
+Lost coins and sleeping wallets,What is a dead Bitcoin wallet?,"Cover lost keys, lost owners and people who are simply patient.",Check an old public address on Krutez and show when it last spent.
+Lost coins and sleeping wallets,"A wallet sleeps for 10 years, then moves. Why?",List the possible reasons without pretending to know.,Check an old public address on Krutez and show when it last spent.
+Lost coins and sleeping wallets,Receiving coins doesn't prove a wallet is alive,Anyone can send dust to an old address. Spending is the real sign.,Check an old public address on Krutez and show when it last spent.
+Lost coins and sleeping wallets,How many bitcoins are lost for ever?,Nobody knows exactly. Explain how people estimate it.,Check an old public address on Krutez and show when it last spent.
+Lost coins and sleeping wallets,"The 10,000 BTC pizzas",Tell the 2010 story and what it teaches about holding.,Check an old public address on Krutez and show when it last spent.
+Lost coins and sleeping wallets,What happens to your Bitcoin when you die?,"Talk about planning, without ever sharing a seed phrase.",Check an old public address on Krutez and show when it last spent.
+Lost coins and sleeping wallets,Why early wallets make people nervous,Explain the attention old coins get when they move.,Check an old public address on Krutez and show when it last spent.
+Lost coins and sleeping wallets,"Quiet, dormant or dead: how long is too long?","Krutez uses 90 days, 1 year and 5 years. Ask if people agree.",Check an old public address on Krutez and show when it last spent.
+AI agents on Bitcoin,"What is an AI agent, in one minute?",Use the example of a helper who watches and reports back.,"Set up a Bitcoin agent on screen with one sentence, then show the rule it made."
+AI agents on Bitcoin,Chatbot or agent: what is the difference?,One waits for your question. The other has a job.,"Set up a Bitcoin agent on screen with one sentence, then show the rule it made."
+AI agents on Bitcoin,I gave an agent one job: watch Bitcoin,Record the set-up and the first alert.,"Set up a Bitcoin agent on screen with one sentence, then show the rule it made."
+AI agents on Bitcoin,Five Bitcoin jobs I would give an agent,"Large transfers, one wallet, old coins, price and fees.","Set up a Bitcoin agent on screen with one sentence, then show the rule it made."
+AI agents on Bitcoin,"Should AI decide, or only explain?",Compare fixed rules with AI guesses for money alerts.,"Set up a Bitcoin agent on screen with one sentence, then show the rule it made."
+AI agents on Bitcoin,Would you let an AI agent trade for you?,"Discuss limits, approval and losses. Krutez does not offer trading today.","Set up a Bitcoin agent on screen with one sentence, then show the rule it made."
+AI agents on Bitcoin,You won't need to code to build an agent,Show how a plain sentence becomes a working rule.,"Set up a Bitcoin agent on screen with one sentence, then show the rule it made."
+AI agents on Bitcoin,The AI agent I wish existed for Bitcoin,Ask your audience and collect the best replies.,"Set up a Bitcoin agent on screen with one sentence, then show the rule it made."
+Bitcoin basics anyone can follow,Bitcoin is a public notebook,Explain the ledger without using the word blockchain.,Use the Krutez explorer or market numbers as your live example.
+Bitcoin basics anyone can follow,What is a Bitcoin block?,"A page of transactions, added about every ten minutes.",Use the Krutez explorer or market numbers as your live example.
+Bitcoin basics anyone can follow,Why is my Bitcoin transaction stuck?,Explain waiting transactions and fees.,Use the Krutez explorer or market numbers as your live example.
+Bitcoin basics anyone can follow,How to pay a lower Bitcoin fee,Show how fees change during the day.,Use the Krutez explorer or market numbers as your live example.
+Bitcoin basics anyone can follow,"What is a halving, and when is the next one?",Explain the cut in new coins. The next is expected in 2028.,Use the Krutez explorer or market numbers as your live example.
+Bitcoin basics anyone can follow,How to look up any Bitcoin transaction,"A screen recording, step by step.",Use the Krutez explorer or market numbers as your live example.
+Bitcoin basics anyone can follow,"Wallet, address, key: which is which?","Compare them with a bag, an account number and a signature.",Use the Krutez explorer or market numbers as your live example.
+Bitcoin basics anyone can follow,Why there will never be more than 21 million BTC,Explain the limit and how new coins slow down.,Use the Krutez explorer or market numbers as your live example.
+Safety and scams,Never share these 12 words,What a seed phrase is and who will try to get it.,"Mention that Krutez never needs a seed phrase, a private key or a wallet connection."
+Safety and scams,Five signs a token is fake,Include tokens sold under the name of a project that hasn't launched one.,"Mention that Krutez never needs a seed phrase, a private key or a wallet connection."
+Safety and scams,Check the address before you send,Show how a wrong address can look right.,"Mention that Krutez never needs a seed phrase, a private key or a wallet connection."
+Safety and scams,Why a small unknown deposit is in your wallet,"Explain dust, and why you should leave it alone.","Mention that Krutez never needs a seed phrase, a private key or a wallet connection."
+Safety and scams,Does this website really need your wallet?,Reading public data never needs a connection.,"Mention that Krutez never needs a seed phrase, a private key or a wallet connection."
+Safety and scams,How to check a crypto claim in two minutes,"Find the transaction, the date and the source.","Mention that Krutez never needs a seed phrase, a private key or a wallet connection."
+Safety and scams,Guaranteed profit is the biggest red flag,Explain why no honest tool can promise returns.,"Mention that Krutez never needs a seed phrase, a private key or a wallet connection."
+Safety and scams,What scammers do after you lose money,Warn people about fake recovery services.,"Mention that Krutez never needs a seed phrase, a private key or a wallet connection."
+Token lessons,How to read tokenomics in five minutes,"Supply, who gets it, when it unlocks, what it is for.","Use the published KRTZ proposal as a worked example, and say it has not launched."
+Token lessons,What is a token unlock?,Show why new supply can push a price down.,"Use the published KRTZ proposal as a worked example, and say it has not launched."
+Token lessons,Why team tokens should be locked,Explain the reason for a 12-month wait.,"Use the published KRTZ proposal as a worked example, and say it has not launched."
+Token lessons,Fixed supply or endless supply?,Compare the two and what each one needs.,"Use the published KRTZ proposal as a worked example, and say it has not launched."
+Token lessons,Seven questions to ask before any token launch,Start with who is behind it and whether the contract is public.,"Use the published KRTZ proposal as a worked example, and say it has not launched."
+Token lessons,"What is a token for, if not price?","Payment, rewards and voting, with honest limits.","Use the published KRTZ proposal as a worked example, and say it has not launched."
+Token lessons,Can a crypto project work without a token?,Krutez is designed to. Ask why more projects don't say so.,"Use the published KRTZ proposal as a worked example, and say it has not launched."
+Token lessons,How to read an unlock chart,Walk through one chart from launch to month 48.,"Use the published KRTZ proposal as a worked example, and say it has not launched."
+Stories and opinions,The day I first saw a billion-dollar transfer,Use a real public transaction and show it.,Tell the story first. Name Krutez only where it helped you or shows the point.
+Stories and opinions,Is Bitcoin too public?,Put both sides: trust against privacy.,Tell the story first. Name Krutez only where it helped you or shows the point.
+Stories and opinions,What would you do if you found an old wallet?,A fun question that gets replies.,Tell the story first. Name Krutez only where it helped you or shows the point.
+Stories and opinions,"If Bitcoin can be watched by everyone, who is watching?","Researchers, reporters, police, traders and you.",Tell the story first. Name Krutez only where it helped you or shows the point.
+Stories and opinions,Crypto in Africa: what people really use it for,Interview two or three people you know.,Tell the story first. Name Krutez only where it helped you or shows the point.
+Stories and opinions,My biggest crypto mistake,Be honest. It builds more trust than a win.,Tell the story first. Name Krutez only where it helped you or shows the point.
+Stories and opinions,Bitcoin in 2040,"Talk about smaller rewards, AI agents and what may never happen.",Tell the story first. Name Krutez only where it helped you or shows the point.
+Stories and opinions,Will quantum computers break Bitcoin?,"Explain why some old coins are more exposed, calmly.",Tell the story first. Name Krutez only where it helped you or shows the point.
+Building in public,How a crypto project should speak about its plans,"Live, planned and goal are three different words.","Link to the roadmap or whitepaper, so people can check what you say."
+Building in public,What it takes to track Bitcoin in real time,"Blocks, missed data and why honest tools show gaps.","Link to the roadmap or whitepaper, so people can check what you say."
+Building in public,How free crypto tools make money,"Subscriptions, data access and marketplace fees.","Link to the roadmap or whitepaper, so people can check what you say."
+Building in public,Reading a whitepaper so you don't have to,Give the five points that matter and one doubt.,"Link to the roadmap or whitepaper, so people can check what you say."
+Building in public,What I want from a crypto tool,Make a wish list and compare it with what exists.,"Link to the roadmap or whitepaper, so people can check what you say."
+Building in public,Reviewing a new Bitcoin tracker honestly,"Say what worked, what didn't and what is missing.","Link to the roadmap or whitepaper, so people can check what you say."
