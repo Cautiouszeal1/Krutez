@@ -19,7 +19,7 @@ const evm = (address, message, sig) => {
   const p = recover(s.slice(0, 64), v, keccak_256(cat(enc('\x19Ethereum Signed Message:\n' + m.length), m))).toBytes(false);
   return '0x' + hex(keccak_256(p.slice(1)).slice(12)) === address.toLowerCase();
 };
-const sol = (address, message, sig) => { const s = bytes(sig), k = b58decode(address); return s.length === 64 && k.length === 32 && ed25519.verify(s, enc(message), k); };
+const sol = (address, message, sig) => { const s = bytes(sig), k = b58decode(address); return s.length === 64 && k.length === 32 && ed25519.verify(s, enc(message), k, { zip215: false }); }; // the strict check, which refuses the few addresses that nobody can own
 
 /* the older "Bitcoin Signed Message" format */
 const legacy = (address, message, s) => {

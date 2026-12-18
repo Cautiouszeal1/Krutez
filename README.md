@@ -26,17 +26,18 @@ Not financial advice.
 Set these in the hosting dashboard, never in this repository. Redeploy after a change.
 
 - `GROQ_API_KEY`: key for the free AI service. This is the only setting the builder needs.
-- `DAILY_LIMIT` and `VISITOR_LIMIT`: AI tasks a day for the whole site (80) and for each visitor (8)
+- `DAILY_LIMIT` and `VISITOR_LIMIT`: AI tasks a day for the whole site (80) and for each visitor or account (8). With a database, half of the day's tasks are kept for people with an account. Other visitors share the rest, a quarter of it in any one hour
 - `KV_REST_API_URL` and `KV_REST_API_TOKEN`: Redis database. Needed for accounts and the dashboard, and gives exact daily counts
 
 For a paid service with web search, set `ANTHROPIC_API_KEY` and the Redis settings, and leave `GROQ_API_KEY` out.
 
 ## Accounts, wallets and Krutez Defence
 
-- `tools.js` and `api/_lib/verify.js` are built from `src/` with esbuild. They include @noble/hashes 2.5.0 (commit c8d739c) and @noble/curves 2.5.0 (commit 1c5358e), both MIT.
-- Without a database, accounts are kept in the visitor's browser: AES-GCM, with a key made from the password (PBKDF2, 310,000 rounds). With `KV_REST_API_URL` and `KV_REST_API_TOKEN` set, accounts sync to every device.
+- `tools.js` and `api/_lib/verify.js` are built from `src/`. `src/build.js` says how, and the result is the same every time, so anyone can check it. They include @noble/hashes 2.5.0 (commit c8d739c) and @noble/curves 2.5.0 (commit 1c5358e), both MIT.
+- Without a database, accounts are kept in the visitor's browser: AES-GCM, with a key made from the password or from a signature that only the visitor's wallet can make (PBKDF2, 600,000 rounds). With `KV_REST_API_URL` and `KV_REST_API_TOKEN` set, accounts sync to every device.
 - `api/account.js` proves wallet ownership with a login message that works once for five minutes (Bitcoin, Ethereum, Solana).
-- `api/shield.js` compares website names and addresses with public warning lists. Nothing that is checked is stored.
+- `api/shield.js` compares website names and addresses with public warning lists. Nothing that is checked is stored. A list that suddenly shrinks, grows a lot or names a well-known website is refused, and the server log says why.
+- `src/rules.js` holds the names that scammers copy and the real website of each one. A company that moves to a new address must be updated there, or Krutez will call its real website a fake. `src/more.txt` holds the first four letters of the official Czech, French, Italian, Portuguese and Spanish seed words.
 
 ## Security
 

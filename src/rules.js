@@ -1,16 +1,30 @@
 // Krutez Defence, first stage: fixed rules that run in the visitor's own browser.
 import { sha256 } from '@noble/hashes/sha2.js';
 import WORDS from './words.txt';
+import STARTS from './more.txt';
 import { readAddress } from './addr.js';
 const LIST = WORDS.trim().split(/\s+/), INDEX = new Map(LIST.map((w, i) => [w, i]));
+/* The Czech, French, Italian, Portuguese and Spanish lists. The first four letters are enough, because no two words in a list share them. */
+const OTHERS = STARTS.trim().split('\n').map(l => new Map(l.split(' ').flatMap(g => g.slice(2).match(/../g).map(t => g.slice(0, 2) + t)).map((w, i) => [w, i])));
 
-/* A run of 12 or more seed words. The check digit tells a real phrase from chance. */
+/* the check digits inside a real phrase */
+const checks = r => [24, 21, 18, 15, 12].some(n => { for (let i = 0; i + n <= r.length; i++) { const bits = r.slice(i, i + n).map(x => x.toString(2).padStart(11, '0')).join(''), e = n * 32 / 3, b = Uint8Array.from(bits.slice(0, e).match(/.{8}/g), x => parseInt(x, 2)); if ([...sha256(b)].map(x => x.toString(2).padStart(8, '0')).join('').slice(0, n / 3) === bits.slice(e)) return true; } return false; });
+/* 12 or more words in a row from one list */
+const phrase = (words, find) => { let r = []; for (const w of [...words, '']) { const i = find(w); if (i !== undefined) { r.push(i); continue; } if (r.length >= 12 && (checks(r) || new Set(r).size > 9)) return true; r = []; } return false; };
+
+/* Long codes: 64 hex characters (a private key, but also a transaction ID) or 86 to 88 letters and numbers (a Solana key, but also a Solana signature). The words before a code can tell which. */
+const codes = text => [...text.matchAll(/\b(?:0[xX])?[0-9a-fA-F]{64}\b|\b[1-9A-HJ-NP-Za-km-z]{86,88}\b/g)].map(m => { const before = text.slice(Math.max(0, m.index - 60), m.index).split(/[.!?\n]\s/).pop(); return /\b(priv(ate)?[ _-]?key|secret|pk|seed|keypair)\b/i.test(before) ? 2 : /\b(tx(id|n|s)?|transactions?|hash|block|signature)\b/i.test(before) ? 0 : 1; });
+/* a seed phrase or private key, without any doubt */
 export const findSeed = text => {
-  const t = String(text).toLowerCase().replace(/\b\d{1,2}[.)]?(?=\s)/g, ' ').split(/[^a-z]+/).filter(Boolean); let run = [];
-  const real = r => [24, 21, 18, 15, 12].some(n => { for (let i = 0; i + n <= r.length; i++) { const bits = r.slice(i, i + n).map(w => INDEX.get(w).toString(2).padStart(11, '0')).join(''), e = n * 32 / 3, b = Uint8Array.from(bits.slice(0, e).match(/.{8}/g), x => parseInt(x, 2)); if ([...sha256(b)].map(x => x.toString(2).padStart(8, '0')).join('').slice(0, n / 3) === bits.slice(e)) return true; } return false; });
-  for (const w of [...t, '']) { if (INDEX.has(w)) { run.push(w); continue; } if (run.length >= 12 && (real(run) || new Set(run).size > 9)) return true; run = []; }
-  return /\b(5[HJK][1-9A-HJ-NP-Za-km-z]{49}|[KL][1-9A-HJ-NP-Za-km-z]{51}|[xyz]prv[1-9A-HJ-NP-Za-km-z]{100,})\b/.test(String(text));
+  const t = String(text), words = t.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\b\d{1,2}[.)]?(?=\s)/g, ' ').split(/[^a-z]+/).filter(Boolean);
+  return phrase(words, w => INDEX.get(w)) || OTHERS.some(l => phrase(words, w => w.length > 2 && w.length < 10 ? l.get(w.slice(0, 4).padEnd(4, '.')) : undefined))
+    || /(?:\p{Script=Han}\s+){11}\p{Script=Han}(?!\S)|(?:[\u3041-\u309f]{2,9}[\s\u3000]+){11}[\u3041-\u309f]{2,9}/u.test(t) /* Chinese and Japanese phrases */
+    || /\b(5[HJK][1-9A-HJ-NP-Za-km-z]{49}|[KL][1-9A-HJ-NP-Za-km-z]{51}|6P[1-9A-HJ-NP-Za-km-z]{56}|[xyzXYZ]prv[1-9A-HJ-NP-Za-km-z]{100,})\b/.test(t) /* Bitcoin keys */
+    || /\[\s*(?:\d{1,3}\s*,\s*){63}\d{1,3}\s*\]/.test(t) /* a Solana key file */
+    || codes(t).includes(2);
 };
+/* a long code that could be a private key or something harmless, so a person has to decide */
+export const maybeKey = text => codes(String(text)).includes(1);
 
 const core = a => a.replace(/^(bc1[qp]?|0x|[13T])/i, '');
 /* how alike two different addresses look to someone who reads only the ends */
@@ -26,14 +40,29 @@ export const alike = (a, b) => {
   return null;
 };
 
-/* Names scammers copy most, with the websites that are really theirs */
-const BRANDS = { krutez: ['krutez.com'], metamask: ['metamask.io'], ledger: ['ledger.com'], trezor: ['trezor.io'], coinbase: ['coinbase.com'], binance: ['binance.com', 'binance.us', 'binance.org'], kraken: ['kraken.com'], trustwallet: ['trustwallet.com'], phantom: ['phantom.com', 'phantom.app'], uniswap: ['uniswap.org'], opensea: ['opensea.io'], blockchain: ['blockchain.com', 'blockchain.info'], bybit: ['bybit.com'], kucoin: ['kucoin.com'], okx: ['okx.com'], luno: ['luno.com'], quidax: ['quidax.com'], xverse: ['xverse.app'], unisat: ['unisat.io'], electrum: ['electrum.org'], walletconnect: ['walletconnect.com', 'walletconnect.network', 'walletconnect.org'], solflare: ['solflare.com'], bitget: ['bitget.com'], coinmarketcap: ['coinmarketcap.com'], coingecko: ['coingecko.com'], etherscan: ['etherscan.io'], paxful: ['paxful.com'], yellowcard: ['yellowcard.io'] };
+/* Names scammers copy most, with the websites that are really theirs, checked in December 2026. A wrong entry here would call a real website a fake, so check it before you add one. */
+const BRANDS = { krutez: ['krutez.com'], metamask: ['metamask.io', 'metamask.com'], ledger: ['ledger.com'], trezor: ['trezor.io'], coinbase: ['coinbase.com'], binance: ['binance.com', 'binance.us', 'binance.org'], kraken: ['kraken.com'], trustwallet: ['trustwallet.com'], phantom: ['phantom.com', 'phantom.app'], uniswap: ['uniswap.org'], opensea: ['opensea.io', 'opensea.com', 'opensea.pro'], blockchain: ['blockchain.com', 'blockchain.info'], bybit: ['bybit.com'], kucoin: ['kucoin.com'], okx: ['okx.com'], luno: ['luno.com'], quidax: ['quidax.io', 'quidax.com'], busha: ['busha.io'], breet: ['breet.io'], xverse: ['xverse.app'], unisat: ['unisat.io'], electrum: ['electrum.org'], walletconnect: ['walletconnect.com', 'walletconnect.network', 'walletconnect.org'], solflare: ['solflare.com'], bitget: ['bitget.com'], coinmarketcap: ['coinmarketcap.com'], coingecko: ['coingecko.com'], etherscan: ['etherscan.io', 'etherscan.com'], paxful: ['paxful.com'], yellowcard: ['yellowcard.io'], exodus: ['exodus.com'], safepal: ['safepal.com', 'safepal.io'], rabby: ['rabby.io'], zerion: ['zerion.io'], tonkeeper: ['tonkeeper.com'], imtoken: ['token.im'], tokenpocket: ['tokenpocket.pro'], onekey: ['onekey.so'], myetherwallet: ['myetherwallet.com'], bitfinex: ['bitfinex.com'], bitstamp: ['bitstamp.net'], upbit: ['upbit.com'], bithumb: ['bithumb.com'], mexc: ['mexc.com'], huobi: ['htx.com', 'huobi.com'], htx: ['htx.com'], gemini: ['gemini.com'], hyperliquid: ['hyperliquid.xyz'], pancakeswap: ['pancakeswap.finance'], raydium: ['raydium.io'], jupiter: ['jup.ag'], aave: ['aave.com'], lido: ['lido.fi'] };
 const OFFICIAL = new Set(Object.values(BRANDS).flat());
+/* These names are ordinary or short words, so alone they prove little. They count next to a word that scam links add. The second group is so common that only the strongest words count. */
+const PLAIN = new Set(['ledger', 'phantom', 'exodus', 'kraken', 'electrum', 'luno', 'busha', 'breet', 'onekey', 'rabby', 'mexc', 'aave']), COMMON = new Set(['blockchain', 'gemini', 'jupiter', 'lido', 'htx']);
+const STRONG = 'wallets?|login|logon|signin|signup|recovery?|restore|verify|validat(?:e|ion)|claims?|airdrop|unlock|sync|rewards?|bonus|extension|allocations?', MORE = STRONG + '|my|get|live|start|setup|support|help(?:desk)?|connect|secur(?:e|ity)|update|upgrade|migrat(?:e|ion)|presale|web[3e]|d?apps?|official|download|account|ng|nigeria';
 const TWO = /\.(co|com|org|net|gov|ac|edu)\.[a-z]{2}$/, SHORT = /^(bit\.ly|tinyurl\.com|t\.co|goo\.gl|is\.gd|cutt\.ly|rb\.gy|shorturl\.at|ow\.ly|rebrand\.ly|s\.id|tiny\.cc)$/;
-const FREE = /\.(pages\.dev|vercel\.app|netlify\.app|web\.app|firebaseapp\.com|github\.io|webflow\.io|weebly\.com|wixsite\.com|blogspot\.com|glitch\.me|workers\.dev|repl\.co|replit\.app)$/;
+const FREE = /(^sites\.google\.com|\.(pages\.dev|workers\.dev|r2\.dev|vercel\.app|netlify\.app|web\.app|firebaseapp\.com|github\.io|gitbook\.io|webflow\.io|weebly\.com|wixsite\.com|wixstudio\.com|godaddysites\.com|square\.site|blogspot\.com|wordpress\.com|typedream\.app|framer\.(ai|app|website|media)|systeme\.io|created\.app|lovable\.app|canva\.site|carrd\.co|mystrikingly\.com|b12sites\.com|teleporthq\.app|zapier\.app|surge\.sh|onrender\.com|railway\.app|herokuapp\.com|glitch\.me|repl\.co|replit\.app))$/;
 const SWAP = { 0: 'o', 1: 'l', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', $: 's', '@': 'a' };
 const flat = s => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[013457 8$@]/g, c => SWAP[c] || '').replace(/rn/g, 'm').replace(/vv/g, 'w');
-const edits = (a, b) => { if (Math.abs(a.length - b.length) > 1) return 9; let r = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const n = [i]; for (let j = 1; j <= b.length; j++) n[j] = Math.min(n[j - 1] + 1, r[j] + 1, r[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); r = n; } return r[b.length]; };
+/* one letter added, left out, changed or swapped with its neighbour */
+const slip = (a, b) => { if (a === b || Math.abs(a.length - b.length) > 1) return false; let i = 0, x = a.length, y = b.length; while (i < x && i < y && a[i] === b[i]) i++; while (x > i && y > i && a[x - 1] === b[y - 1]) { x--; y--; } return x - i <= 1 && y - i <= 1 || x - i === 2 && y - i === 2 && a[i] === b[i + 1] && a[i + 1] === b[i]; };
+/* the copied name in a website address, or null */
+const copied = h => {
+  const f = flat(h).replace(/\.[^.]+$/, ''), bare = f.replace(/-/g, '').split('.'), parts = f.split(/[.-]/), all = [...new Set([...parts, ...bare])], names = Object.keys(BRANDS), own = root(h).split('.')[0];
+  for (const b of names) {
+    const words = COMMON.has(b) ? STRONG : PLAIN.has(b) ? MORE : '';
+    if (words ? all.some(p => new RegExp(`^(${words})${b}|${b}(${words})`).test(p)) || parts.includes(b) && parts.some(p => new RegExp(`^(${words})$`).test(p)) : b.length > 6 ? bare.some(p => p.includes(b)) : all.some(p => p.startsWith(b) || b !== 'okx' && p.endsWith(b))) return { name: b, level: 2 };
+  }
+  const real = [...OFFICIAL].find(d => ('.' + h).includes('.' + d + '.')); if (real) return { name: names.find(b => BRANDS[b].includes(real)), level: 2 };
+  const typo = names.find(b => (b.length > 6 || b === 'trezor' || b === 'kucoin') && !PLAIN.has(b) && !COMMON.has(b) && all.some(p => p !== 'finance' && slip(p, b))); if (typo) return { name: typo, level: 2, typo: true };
+  return names.includes(own) ? { name: own, level: 1 } : null;
+};
 export const root = h => { const p = h.split('.'); return p.slice(TWO.test(h) ? -3 : -2).join('.'); };
 export const links = text => {
   const out = new Map(), re = /(?:(https?|hxxps?):\/\/)?((?:[^\s/?#<>"'(),@]+@)?(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?(?:\.|\[\.\]))+(?:[\p{L}]{2,24}|xn--[a-z0-9-]+|\d{1,3}))(?::\d+)?(?:[/?#][^\s<>"']*)?/giu;
@@ -51,9 +80,8 @@ export const judgeLink = l => {
   if (l.user) add(2, `The real site in this link is ${h}. The part before the @ is there to mislead.`);
   if (l.ip) add(2, 'It uses a bare number instead of a name. Real companies do not do this.');
   if (/(^|\.)xn--/.test(h)) add(2, `It uses letters from another alphabet that can look like normal ones. The true address is ${h}.`);
-  const hit = Object.entries(BRANDS).find(([b]) => b !== 'ledger' && b !== 'blockchain' && b !== 'phantom' && b.length > 4 ? flat(h).includes(b) : new RegExp(`(^|[.-])${b}([.-]|$)`).test(flat(h)) || (b === 'ledger' && /ledger-?(live|wallet|support|start|recover)/.test(h)));
-  if (hit) add(2, `It uses the name ${hit[0]}, but the real website is ${hit[1][0]}.`);
-  else { const n = Object.entries(BRANDS).find(([b]) => b.length > 5 && edits(flat(name), b) === 1); if (n) add(2, `It is one letter away from ${n[0]}. The real website is ${n[1][0]}.`); }
+  const hit = copied(h);
+  if (hit) add(hit.level, hit.typo ? `It is almost the same as ${hit.name}. The real website is ${BRANDS[hit.name][0]}.` : `It uses the name ${hit.name}, but the real website${hit.level === 1 ? ' of the crypto company' : ''} is ${BRANDS[hit.name][0]}.`);
   if (SHORT.test(h)) add(1, 'It is a short link, so you can\'t see where it goes.');
   if (FREE.test(h)) add(1, 'It is on a free hosting service that anyone can use in minutes.');
   if (/(claim|airdrop|giveaway|verify|validate|restore|unlock|sync|bonus|reward|recover)/.test(h)) add(1, 'Its name uses a word that is common in scam links, such as claim, verify or reward.');
@@ -90,6 +118,7 @@ export const readMessage = text => {
   const t = String(text).slice(0, 20000), notes = [];
   for (const [level, re, say, strict] of R) { const m = t.match(re); if (!m) continue; if (strict && NEG.test(t.slice(Math.max(0, m.index - 60), m.index)) ) { const rest = t.slice(m.index + m[0].length), n = rest.match(re); if (!n || NEG.test(rest.slice(Math.max(0, n.index - 60), n.index))) continue; } notes.push({ level, text: say }); }
   notes.push(...orders(t));
+  if (maybeKey(t)) notes.push({ level: 1, text: 'It contains a long code that could be a private key. Never send one to anybody.' });
   const found = links(t).map(judgeLink), addresses = [...new Set([...t.matchAll(/\b(bc1[a-z0-9]{20,80}|0x[0-9a-fA-F]{40}|[13][1-9A-HJ-NP-Za-km-z]{25,34}|T[1-9A-HJ-NP-Za-km-z]{33})\b/g)].map(m => m[0]))].slice(0, 10).map(readAddress).filter(a => a.ok).map(a => a.address);
   return { notes, links: found, addresses };
 };

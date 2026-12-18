@@ -1,6 +1,6 @@
 // Connects to wallets that are already in the visitor's browser or phone app.
 // Only two things are ever requested: the public address, and a signed login message. Nothing here can move coins.
-import { b58encode, unhex, hex, readAddress } from './addr.js';
+import { unhex, hex, readAddress, toChecksum } from './addr.js';
 const W = window, enc = s => new TextEncoder().encode(s), b64 = b => btoa(String.fromCharCode(...b));
 const ok = (chain, a) => { const r = readAddress(a); if (!r.ok || r.chain !== { btc: 'Bitcoin', evm: 'Ethereum', sol: 'Solana' }[chain]) throw Error('This wallet gave an address Krutez can\'t use. Switch it to ' + { btc: 'Bitcoin mainnet', evm: 'Ethereum', sol: 'Solana' }[chain] + ' and try again.'); return r.address; };
 const evms = new Map(), sols = new Map();
@@ -49,6 +49,14 @@ export const find = () => {
   for (const w of sols.values()) put(() => solStd(w));
   if (!sols.size) { put(() => W.phantom?.solana && solOld('Phantom', W.phantom.solana)); put(() => W.solflare?.isSolflare && solOld('Solflare', W.solflare)); put(() => W.trustwallet?.solana && solOld('Trust Wallet', W.trustwallet.solana)); }
   return l;
+};
+/* An account that is kept in this browser is locked with a signature that only its wallet can make. Never change this text, or people could not open the accounts they have. */
+export const lockText = (chain, address, host) => `${host} wants you to sign in with your ${{ btc: 'Bitcoin', evm: 'Ethereum', sol: 'Solana' }[chain]} account:\n${chain === 'evm' ? toChecksum(address) : address}\n\nOpen my Krutez account in this browser. This signature is the key to it, so never sign this text on another website. It can not move coins and costs nothing.\n\nURI: https://${host}/\nVersion: 1\n${{ btc: '', evm: 'Chain ID: 1\n', sol: 'Chain ID: mainnet\n' }[chain]}Nonce: krutezbrowserlock1\nIssued At: 2026-12-18T00:00:00.000Z`;
+/* The numbers inside a signature. They stay the same when a wallet app writes the signature in another form. */
+export const lockKey = (chain, sig) => {
+  const s = String(sig).replace(/^smp/, ''), b = /^(0x)?([0-9a-f]{2}){64,}$/i.test(s) ? unhex(s) : Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  if (b.length < 64) throw Error('The wallet returned an unknown signature.');
+  return hex(b.length === 65 ? chain === 'btc' ? b.slice(1) : b.slice(0, 64) : b);
 };
 /* on a phone, a wallet can open Krutez inside its own browser */
 export const open = url => { const u = encodeURIComponent(url), bare = url.replace(/^https:\/\//, ''); return [

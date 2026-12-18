@@ -9,8 +9,21 @@ let sites = null, banned = null;
 const job = {}, failed = {};
 const get = async (url, kind) => { const r = await fetch(url, { signal: AbortSignal.timeout(12000) }); if (!r.ok) throw Error(r.status + ' ' + url); return r[kind](); };
 const norm = a => /^(0x|bc1)/i.test(a) ? a.toLowerCase() : a;
-const loadSites = async () => { const c = await get(SITES, 'json'); if (!Array.isArray(c.blacklist) || c.blacklist.length < 1000) throw Error('site list looks wrong'); sites = { bad: new Set(c.blacklist), good: new Set(c.whitelist), t: Date.now() }; };
-const loadBanned = async () => { const l = (await Promise.all(SANCTIONS.map(u => get(u, 'text')))).flatMap(t => t.split(/\s+/)).filter(a => a.length > 20); if (l.length < 100) throw Error('address list looks wrong'); banned = { set: new Set(l.map(norm)), t: Date.now() }; };
+// The lists belong to other people. One that is far too short, that changed a lot since the last download, or that calls a well-known website bad is not used.
+// The last good list stays in use, and the log shows the reason, so that the team can look.
+const REAL = ['krutez.com', 'bitcoin.org', 'mempool.space', 'metamask.io', 'ledger.com', 'trezor.io', 'coinbase.com', 'binance.com', 'github.com', 'google.com'];
+const sound = (what, size, least, before) => { if (size < least || before && (size < before * .7 || size > before * 1.5)) throw Error(`The ${what} list is not used. It went from ${before || 'nothing'} to ${size} entries.`); };
+const loadSites = async () => {
+  const c = await get(SITES, 'json'), l = Array.isArray(c.blacklist) ? c.blacklist : [], bad = new Set(l), wrong = REAL.find(d => bad.has(d));
+  sound('website', bad.size, 50000, sites && sites.bad.size);
+  if (wrong) throw Error('The website list is not used. It calls ' + wrong + ' a scam.');
+  sites = { bad, good: new Set(Array.isArray(c.whitelist) ? c.whitelist : []), t: Date.now() };
+};
+const loadBanned = async () => {
+  const set = new Set((await Promise.all(SANCTIONS.map(u => get(u, 'text')))).flatMap(t => t.split(/\s+/)).filter(a => a.length > 20).map(norm));
+  sound('address', set.size, 500, banned && banned.set.size);
+  banned = { set, t: Date.now() };
+};
 // One download at a time. An old list is better than none, so it is used while a new one loads.
 const fresh = async (name, have, load) => {
   if (have && Date.now() - have.t < AGE) return;

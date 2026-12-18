@@ -1,4 +1,6 @@
 // Checks shared by every Krutez server function.
+const crypto = require('crypto');
+
 // Only the real website may use the functions. Copies on other hostnames, including old deployments, are refused.
 const HOSTS = () => (process.env.SITE_HOSTS || 'krutez.com,www.krutez.com').split(',').map(h => h.trim().toLowerCase());
 const host = req => { const h = String(req.headers.host || '').toLowerCase(); return HOSTS().includes(h) ? h : ''; };
@@ -21,4 +23,10 @@ const body = (req, max) => {
   return b;
 };
 
-module.exports = { host, sameSite, ip, body };
+// The login cookie. Only a hash of its token is stored, so a copy of the database can't log anyone in.
+const COOKIE = '__Host-krutez';
+const cookie = (req, name = COOKIE) => { const m = new RegExp('(?:^|;\\s*)' + name + '=([A-Za-z0-9_.-]{43,90})(?:;|$)').exec(req.headers.cookie || ''); return m ? m[1] : ''; };
+const sessionKey = token => 'kz:s:' + crypto.createHash('sha256').update(token).digest('hex');
+const userKey = name => 'kz:u:' + name;
+
+module.exports = { host, sameSite, ip, body, COOKIE, cookie, sessionKey, userKey };
