@@ -342,6 +342,8 @@ $('d-agents').onclick=e=>{const a=agents.find(a=>a.id==e.target.dataset.t);if(a)
 $('d-ai').onclick=e=>{const i=e.target.dataset.o;if(i!=null){location.hash='platform';route();openAgent(mine[i]);$('edit').scrollIntoView()}};
 $('clear').onclick=()=>{alerts=[];save('krutez-alerts',alerts);showAlerts()};
 const route=()=>{const d=location.hash==='#dashboard';if(d&&!me){document.body.classList.remove('dash');return}const was=document.body.classList.contains('dash');document.body.classList.toggle('dash',d);if(d){paint();scrollTo(0,0)}else if(was){const t=location.hash.length>1&&$(location.hash.slice(1));if(t)t.scrollIntoView()}};
+// A link to a section must still land on it when live data above pushes the page down, until the visitor moves it
+{const t=location.hash.length>1&&location.hash!=='#dashboard'&&$(location.hash.slice(1));if(t&&window.ResizeObserver){const go=()=>t.scrollIntoView({behavior:'instant'}),o=new ResizeObserver(go),end=()=>o.disconnect();o.observe(document.body);setTimeout(end,8000);['wheel','touchstart','keydown','pointerdown'].forEach(e=>addEventListener(e,end,{once:true,passive:true}))}}
 addEventListener('hashchange',route);document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a&&a.hash===location.hash)route()});setInterval(()=>{if(document.body.classList.contains('dash'))paint()},15000);
 addEventListener('focus',recheck);document.addEventListener('visibilitychange',()=>{if(!document.hidden)recheck()});addEventListener('storage',e=>{if(e.key==='krutez-owner'||e.key==='krutez-key')recheck()});setInterval(()=>{if(!document.hidden)recheck()},3e5);
 quiet(()=>{showMine();setPrefs(load('krutez-prefs',{}))});
