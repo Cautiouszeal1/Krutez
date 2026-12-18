@@ -13,14 +13,25 @@
   },
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/",
       "has": [
         {
           "type": "host",
           "value": ".*\\.vercel\\.app"
         }
       ],
-      "destination": "https://krutez.com/:path*",
+      "destination": "https://krutez.com/",
+      "permanent": false
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": ".*\\.vercel\\.app"
+        }
+      ],
+      "destination": "https://krutez.com/$1",
       "permanent": false
     }
   ],
