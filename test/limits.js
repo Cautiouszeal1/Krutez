@@ -37,11 +37,14 @@ const clear=k=>cmd(['EVAL',"for _,k in ipairs(redis.call('KEYS',ARGV[1])) do red
  await cmd(['SET','kz:u:'+wn,JSON.stringify({wallet:{chain:'evm',address:'0x'+'99'.repeat(20)},v:'v1',created:1})]);const no=await sign();t('record of another wallet is refused',no.s===409&&!no.h['set-cookie'],no);await cmd(['DEL','kz:u:'+wn]);const yes=await sign();t('own wallet opens',yes.s===200&&yes.j.wallet.address===w.address.toLowerCase(),yes);
  // Two accounts in two tabs
  const p1=await A({action:'signup',name:u+'c',password:pw},{ip:'7.0.0.2'}),mix=await A({action:'save',user:u,rev:0,data:{watch:[]}},{cookie:jar(p1)});t('data for another account is refused',mix.s===401);t('own data is saved',(await A({action:'save',user:u+'c',rev:0,data:{watch:[]}},{cookie:jar(p1)})).s===200);
+ // People on one mobile network share an address
+ const net=[];for(let i=0;i<31;i++)net.push((await A({action:'signup',name:u+'n'+i,password:pw},{ip:'41.0.0.1'})).s);t('30 people on one network can sign up in an hour',net.slice(0,30).every(x=>x===200)&&net[30]===429,net);
  // AI tasks: a few visitors can't use up everybody's
  const job={mode:'run',agent:{name:'n',goal:'g'},input:'x'},G=(ip,cookie)=>run(agent,job,{ip,cookie});shift=36e5-(D.now()%36e5)+6e4;/* one minute past an hour */if(new Date().getUTCHours()>15)shift+=10*36e5;/* and well before midnight UTC */
  for(let ip=1;ip<=10;ip++)for(let i=0;i<8;i++)last=await G('7.7.7.'+ip);t('visitors get a quarter of their share in one hour',tasks===10&&last.s===429&&/this hour/.test(last.j.error)&&/Log in/.test(last.j.error),[tasks,last.j]);
  const in1=await G('7.7.7.1',jar(p1));t('someone with an account can still use it, from the same address too',in1.s===200&&in1.j.left===7,in1);t('a made-up login does not help',(await G('7.7.8.1','__Host-krutez='+'A'.repeat(43))).s===429);
  shift+=36e5;t('visitors can use it again in the next hour',(await G('7.7.9.1')).s===200);
+ for(let i=0;i<9;i++)last=await G('7.7.5.5');t('a network that has used its 8 tasks is told to log in',last.s===429&&/for your network/.test(last.j.error)&&/Log in/.test(last.j.error),last.j);
  for(let h=0;h<4;h++){for(let i=0;i<11;i++)last=await G('7.8.'+h+'.'+i);shift+=36e5}t('visitors stop at half of the day',tasks===41&&/for today/.test((await G('7.9.0.1')).j.error),tasks);
  for(let i=0;i<9;i++)last=await G('7.7.7.1',jar(p1));t('an account has 8 tasks',last.s===429&&tasks===48,[tasks,last.j]);
  const many=[];for(let i=0;i<5;i++)many.push(jar(await A({action:'signup',name:u+'m'+i,password:pw},{ip:'7.1.0.'+i})));const before=tasks;for(const c of many)for(let i=0;i<8;i++)await G('7.2.0.1',c);t('one address can use three accounts at most',tasks-before===24,tasks-before);

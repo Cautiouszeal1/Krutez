@@ -49,7 +49,7 @@ const counters = (req, name) => {
       ['krutez:m:' + day + ':' + id('account ' + name), each, mine],
       ['krutez:a:' + day + ':' + id('accounts at ' + visitor(req)), each * 3, 'The accounts on your network have used their free AI tasks for today. They reset at midnight UTC.']
     ] : [
-      ['krutez:v:' + day + ':' + id(visitor(req)), each, mine],
+      ['krutez:v:' + day + ':' + id(visitor(req)), each, hasDb() ? 'The free AI tasks for your network are used up for today. They reset at midnight UTC.' + join : mine],
       ['krutez:hour:' + now.slice(0, 13), Math.ceil(share / 4), 'Visitors have used the free AI tasks for this hour. Try again in the next hour.' + join],
       ['krutez:guests:' + day, share, 'Visitors have used their free AI tasks for today. They reset at midnight UTC.' + join]
     ]),

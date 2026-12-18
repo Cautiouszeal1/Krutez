@@ -130,7 +130,7 @@ const actions = {
     const name = username(b.name);
     if (RESERVED.test(name) || IS_WALLET.test(name)) throw new Problem(400, 'That username is reserved. Choose another one.');
     const pass = password(b.password, name);
-    await limit('signup:' + ip(req), 5, 3600);
+    await limit('signup:' + ip(req), 30, 3600); // many phones on one mobile network share an address
     const code = newCode(), user = await fresh(pass, code, crypto.randomUUID(), Date.now());
     const [made] = await redis(['SET', K.user(name), JSON.stringify(user), 'NX']);
     if (!made) throw new Problem(409, 'That username is taken. Choose another one.');
