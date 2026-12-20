@@ -33,6 +33,11 @@
       ],
       "destination": "https://krutez.com/$1",
       "permanent": false
+    },
+    {
+      "source": "/krutez-security-audit.pdf",
+      "destination": "/krutez-security-audit-v2.2.pdf",
+      "permanent": false
     }
   ],
   "headers": [
