@@ -46,7 +46,7 @@
 
   /* the road to 2040 */
   const rm = $('roadmap'), road = $('road'), li = [...road.children], pin = el('div', 'pin'), N = li.length, NS = 'http://www.w3.org/2000/svg';
-  const tone = ['#ff7a45', '#e2521b', '#e2521b', '#e2521b', '#d7ab9d', '#b9b5ac', '#b9b5ac', '#b9b5ac'];
+  const tone = ['#ff7a45', '#e2521b', '#e2521b', '#e2521b', '#b9b5ac', '#b9b5ac', '#b9b5ac'];
   rm.prepend(pin); [...rm.children].filter(c => c !== pin).forEach(c => pin.append(c));
   li.forEach((l, i) => { l.style.setProperty('--sc', i < 4 ? '#ff7a45' : tone[i]); all('ul li', l).forEach((x, k) => x.style.setProperty('--i', k)); });
   const dial = el('div', 'dial'), year = el('b'), stops = el('nav', 'stops'); dial.setAttribute('aria-hidden', 'true'); stops.setAttribute('aria-label', 'Roadmap stages');
