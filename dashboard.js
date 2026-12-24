@@ -289,9 +289,8 @@ const pages = {
 
   settings() {
     const p = prefsRead(), h = st.health;
-    return head('Settings', 'Look, defaults and the state of each data connection.') +
-      `<div class="grid g2"><section class="card"><h3>Look and defaults</h3><form data-form="prefs">
-        <div class="field"><label for="s-look">Colours</label><select id="s-look" name="look">${[['ash', 'Ash'], ['paper', 'Paper'], ['night', 'Night']].map(([v, t]) => `<option value="${v}"${(p.look || 'ash') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
+    return head('Settings', 'Defaults and the state of each data connection.') +
+      `<div class="grid g2"><section class="card"><h3>Defaults</h3><form data-form="prefs">
         <div class="field"><label for="s-min">Default whale minimum</label><select id="s-min" name="min">${[10, 100, 1000].map(v => `<option value="${v}"${Number(st.wmin) === v ? ' selected' : ''}>${v.toLocaleString('en')} BTC</option>`).join('')}</select></div>
         <button type="submit">Save</button></form><p class="hint">Shared with the home page.</p></section>
       <section class="card"><div class="card-head"><h3>Connections</h3><button type="button" class="alt small" data-act="health">Check again</button></div>
@@ -322,11 +321,12 @@ function go(page, focus) {
   if (!PAGES[page]) page = 'overview';
   st.page = page;
   $('#page-title').textContent = PAGES[page];
-  document.title = PAGES[page] + ' · Krutez dashboard';
+  document.title = PAGES[page] + ' · Krutez Intelligence';
   document.querySelectorAll('.side nav a').forEach(a => { if (a.dataset.page === page) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   menu(false);
   render();
-  if (focus) main.focus();
+  window.scrollTo(0, 0);
+  if (focus) main.focus({ preventScroll: true });
   if (page === 'overview' && !st.whales && !st.whaleErr) loadWhales().then(() => st.page === 'overview' && render());
   if (page === 'whales' && !st.whales && !st.whaleErr) loadWhales().then(() => st.page === 'whales' && render());
   if (page === 'analyst' && !st.ai) loadAi().then(() => st.page === 'analyst' && render());
@@ -548,9 +548,9 @@ document.addEventListener('submit', async e => {
     }
     case 'tx': { const s = v.txid.trim(); if (!TXID.test(s)) { st.txErr = 'A transaction ID is 64 characters, 0-9 and a-f.'; st.tx = null; render(); break; } await openTx(s); break; }
     case 'prefs': {
-      const p = prefsRead(); p.look = ['ash', 'paper', 'night'].includes(v.look) ? v.look : 'ash'; p.min = [10, 100, 1000].includes(Number(v.min)) ? Number(v.min) : 10;
+      const p = prefsRead(); p.min = [10, 100, 1000].includes(Number(v.min)) ? Number(v.min) : 10;
       try { localStorage.setItem('krutez-prefs', JSON.stringify(p)); } catch {}
-      document.documentElement.dataset.look = p.look; st.wmin = String(p.min); st.whales = null;
+      st.wmin = String(p.min); st.whales = null;
       if (acct.mode === 'cloud') { clearTimeout(acct.timer); acct.timer = setTimeout(push, 800); }
       toast('Saved'); render(); break;
     }
