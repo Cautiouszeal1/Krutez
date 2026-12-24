@@ -1,0 +1,53 @@
+# Implementation decisions
+
+No secrets, tokens or personal data are recorded here.
+
+## 2026-12-24: One public data function instead of six
+
+- **Decision:** all public Bitcoin endpoints live in `api/btc.js`, chosen with `?op=` (health, tx, address, address-txs, network, price, whales, token).
+- **Reason:** Vercel's Hobby plan allows 12 functions per deployment. The kit's one-file-per-endpoint layout would use most of them. One function also shares one cache.
+- **Alternatives:** separate files per the kit; a catch-all route.
+- **Trade-off:** one `maxDuration` for all lookups (30 s).
+- **Owner approval:** not needed (normal coding decision).
+
+## 2026-12-24: Exact accounting in one shared module
+
+- **Decision:** `api/_lib/btc.js` normalises every transaction to integer satoshis (BigInt), with txid and txid:vout identity, an idempotent `ingest`, and change split into "returned to sender" and "sent to others". Used by `api/btc.js` and `api/agent.js`.
+- **Reason:** the kit's step 2, and the duplicate and change-counting problems found in the audit.
+- **Trade-off:** change to a new address can't be detected without guessing, so "sent to others" is labelled an upper limit instead of a payment.
+
+## 2026-12-24: Fix the home page feed in place
+
+- **Decision:** amounts that were not looked up in full now show "Up to", and a second id set stops duplicates after the lookup table is trimmed. The feed still runs in the browser.
+- **Reason:** keep the existing working feed and its agents, and fix only what was wrong.
+
+## 2026-12-24: User data stays in the existing account record
+
+- **Decision:** the dashboard uses the existing `/api/account` session and its one saved record (`kz:d:{name}`) for the watchlist, alert rules, alerts, preferences, and two new fields: `notes` (private address notes) and `chat` (the last AI conversation). No new write endpoint.
+- **Reason:** the kit asks to reuse the verified session and never trust a user ID from the browser. The existing record already has atomic, revision-checked saves.
+- **Alternatives:** the kit's separate keys per data type (`krutez:v1:user:{id}:watchlist` and so on). Not used: it would need a second session check and a migration of existing records.
+- **Trade-off:** one record per user (up to 400 KB), saved as a whole.
+- **Note:** Redis is not configured in production, so today everything is saved in the browser. With `KV_REST_API_URL` and `KV_REST_API_TOKEN` set, it syncs with no code change.
+- **Owner approval:** not needed (no new provider, no migration).
+
+## 2026-12-24: The AI fetches its own evidence
+
+- **Decision:** new `evidence` mode in `api/agent.js`. The server finds up to 2 transaction IDs and 2 addresses in the question, fetches them, and gives the model only that evidence, with rules to split "Facts", "Possible explanations" and "Not known", cite each fact, and never name owners. The page shows which data was fetched.
+- **Reason:** the kit's step 4C. The old `analyst` mode, where the browser sends the data, is kept for the home page.
+- **Trade-off:** usage is counted before the lookup, so a question with nothing to look up still uses one AI task.
+
+## 2026-12-24: Dashboard as its own page
+
+- **Decision:** `dashboard.html`, `dashboard.css`, `dashboard.js`, reachable at /dashboard and linked from the home page. Same colours, font and preferences as the home page. Hash routing (`#whales`, `#utilities` …) so links and the back button work.
+- **Reason:** the kit says not to replace the landing page.
+- **Not built:** the JSON response viewer for admins. The kit asks for it only if the auth has roles, and Krutez has none.
+
+## 2026-12-24: Honest "not connected" states
+
+- **Decision:** Ethereum, Solana and token lookups return `PROVIDER_NOT_CONFIGURED` (HTTP 501). The token page has a working form that shows that answer.
+- **Reason:** the kit forbids made-up prices, holders or liquidity.
+
+## 2026-12-24: Data sources are named on the dashboard
+
+- **Decision:** every lookup shows its source and time, as the kit requires.
+- **Note:** this differs from an earlier wish not to name free data services on the site. The kit's rule is newer and more specific, so it was followed. The owner can ask for it to be changed.

@@ -17,9 +17,11 @@ const tidy=(()=>{const S=(v,n)=>typeof v==='string'?v.slice(0,n):'',N=(v,lo,hi,d
  agents:v=>R(v,30,a=>['size','wallet','wake','above','below','fee'].includes(a.type)&&(a.type!=='wallet'||ok(BTC,a.addr))?{id:N(a.id,0,1e15),name:S(a.name,40)||'Agent',type:a.type,btc:N(a.btc,0,1e9),years:N(a.years,1,15,5),addr:a.type==='wallet'?a.addr:'',cool:N(a.cool,0,1440,1),on:a.on!==false,hook:''}:null),
  ai:v=>R(v,20,a=>S(a.name,60)&&S(a.goal,1200)?{name:S(a.name,60),goal:S(a.goal,1200),steps:S(a.steps,2500),material:S(a.material,200),web:a.web===true}:null),
  book:v=>R(v,50,x=>ok(/^[A-Za-z0-9]{25,90}$/,x.a)?{a:x.a,n:S(x.n,30)||'Saved address'}:null),
- alerts:v=>R(v,50,a=>({n:S(a.n,40),msg:S(a.msg,240),t:N(a.t,0,1e14),id:ok(/^[0-9a-f]{64}$/,a.id)?a.id:''}))}})();
+ alerts:v=>R(v,50,a=>({n:S(a.n,40),msg:S(a.msg,240),t:N(a.t,0,1e14),id:ok(/^[0-9a-f]{64}$/,a.id)?a.id:''})),
+ notes:v=>R(v,50,x=>ok(/^[A-Za-z0-9]{25,90}$/,x.a)&&S(x.text,280)?{a:x.a,text:S(x.text,280),t:N(x.t,0,1e14)}:null),
+ chat:v=>R(v,30,m=>(m.r==='u'||m.r==='a')&&S(m.t,2000)?{r:m.r,t:S(m.t,2000),at:N(m.at,0,1e14)}:null)}})();
 alerts=tidy.alerts(alerts);watch=tidy.watch(watch);book=tidy.book(book);{const h=Array.isArray(agents)?agents:[];agents=tidy.agents(h).map(a=>({...a,hook:tidy.hook(h.find(x=>x?.id===a.id)?.hook)}))}
-const known=new Map(),last={},held={},met={},spent={},done=new Set(),queue=[];
+const known=new Map(),last={},held={},met={},spent={},done=new Set(),queue=[];let ids=new Set();
 
 /* menu */
 const menu=o=>{$('panel').hidden=!o;$('menu').setAttribute('aria-expanded',o);$('menu').querySelector('span').textContent=o?'Close':'Menu'};
@@ -36,14 +38,14 @@ const draw=()=>{const s=$('plot'),W=s.clientWidth,H=340,L=64,now=Date.now(),min=
  else o+=`<text x="${(W+L)/2}" y="${H/2-8}" text-anchor="middle">${txs.length?'No transfers this size yet':'Reading the latest blocks…'}</text>`;s.innerHTML=o};
 const list=()=>{const min=+$('min').value,a=txs.filter(t=>t.btc>=min).sort((p,q)=>q.t-p.t||q.btc-p.btc).slice(0,10);
  $('feed').innerHTML=a.map(t=>`<li class="${t.btc>=500?'w':''}"><b>${t.raw?'Up to ':''}${fmt(t.btc)} BTC</b><span><button class="id" data-x="${esc(t.id)}" title="Open in explorer">${esc(t.id.slice(0,12))}…</button>${price?' '+cash(t.btc*price):''}${t.age>365*DAY?`, unmoved for ${span(t.age)}`:''}</span><small>${t.conf?'Confirmed':'Pending'}, ${ago(t.t)}</small></li>`).join('')||'<li style="display:block">Waiting for a transfer this size. Try a lower amount.</li>';draw()};
-const add=(t,quiet)=>{const k=known.get(t.id);if(k){if(t.conf)k.conf=1;return}known.set(t.id,t);if(t.btc<1)return;txs.push(t);if(txs.length>4000)txs=txs.sort((a,b)=>a.t-b.t).slice(-3000);if(known.size>60000)for(const i of known.keys()){known.delete(i);if(known.size<40000)break}
+const add=(t,quiet)=>{const k=known.get(t.id);if(k){if(t.conf)k.conf=1;return}known.set(t.id,t);if(t.btc<1)return;if(ids.has(t.id)){const e=txs.find(x=>x.id===t.id);if(e&&t.conf)e.conf=1;return}txs.push(t);ids.add(t.id);if(txs.length>4000){txs=txs.sort((a,b)=>a.t-b.t).slice(-3000);ids=new Set(txs.map(x=>x.id))}if(known.size>60000)for(const i of known.keys()){known.delete(i);if(known.size<40000)break}
  if(!quiet)agents.forEach(a=>{if(!a.on||t.btc<a.btc)return;if(a.type==='size')fire(a,`${t.raw?'Up to ':''}${fmt(t.btc)} BTC moved${usd(t.btc)}`,t.id);if(a.type==='wake'&&t.age>=a.years*365.25*DAY)fire(a,`${fmt(t.btc)} BTC moved after ${span(t.age)} asleep`,t.id)})};
 /* what really moved: outputs minus anything sent back to an address that paid in */
 const moved=t=>{const own=new Set(t.vin.map(v=>v.prevout?.scriptpubkey_address).filter(Boolean));let all=0,back=0;t.vout.forEach(o=>{all+=o.value;if(own.has(o.scriptpubkey_address))back+=o.value});return{all:all/1e8,back:back/1e8,net:(all-back)/1e8,own}};
 const coinAge=async(t,at)=>{const v=t.vin.filter(v=>v.prevout).sort((a,b)=>b.prevout.value-a.prevout.value)[0];if(!v)return 0;const p=await get('/tx/'+v.txid);return p.status?.block_time?Math.max(0,at-p.status.block_time*1000):0};
 const worker=async()=>{for(;;){const j=queue.shift();if(!j){await wait(700);continue}if(known.has(j.id)){add(j);continue}
  try{const t=await get('/tx/'+j.id),m=moved(t);j.btc=m.net;j.raw=0;if(m.net>=100)j.age=await coinAge(t,j.t).catch(()=>0);add(j,j.quiet)}catch(x){j.raw=1;add(j,j.quiet);if(x.http===429)await wait(30000)}list();await wait(350)}};
-const take=(j,quiet)=>{if(known.has(j.id)){add(j);return}if(j.btc<100)return add(j,quiet);if(queue.some(q=>q.id===j.id)){if(j.conf)queue.find(q=>q.id===j.id).conf=1;return}j.quiet=quiet;queue.push(j)};
+const take=(j,quiet)=>{if(known.has(j.id)){add(j);return}if(j.btc<100){j.raw=1;return add(j,quiet)}if(queue.some(q=>q.id===j.id)){if(j.conf)queue.find(q=>q.id===j.id).conf=1;return}j.quiet=quiet;queue.push(j)};
 const poll=async first=>{(await get('/mempool/recent')).forEach(t=>take({id:t.txid,t:Date.now(),btc:t.value/1e8},first))};
 /* every transaction in a block; falls back to a partial read */
 const readBlock=async b=>{try{const l=await get(`/v1/block/${b.id}/summary`);if(Array.isArray(l)&&l.length>=b.tx_count)return{full:1,l:l.slice(1).map(t=>({id:t.txid,btc:t.value/1e8}))}}catch{}
@@ -200,7 +202,7 @@ const stretch=async(p,s,it)=>crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-25
 const aes=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']),seal=async(k,b)=>{const iv=rnd(12);return{iv:B6(iv),ct:B6(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,b))}},unseal=(k,o)=>crypto.subtle.decrypt({name:'AES-GCM',iv:U6(o.iv)},k,U6(o.ct));
 const ITER=600000,wrap=async(secret,raw)=>{const s=rnd(16);return{s:B6(s),it:ITER,...await seal(await stretch(secret,s,ITER),raw)}},unwrap=async(secret,w)=>new Uint8Array(await unseal(await stretch(secret,U6(w.s),w.it),w));
 const AB='ABCDEFGHJKMNPQRSTVWXYZ23456789',mkcode=()=>{let s='';while(s.length<20)for(const x of rnd(32))if(x<240&&s.length<20)s+=AB[x%30];return s.replace(/(.{5})(?=.)/g,'$1-')},nocode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-const NIL={watch:[],agents:[],ai:[],book:[],alerts:[]},pack=async(v,raw,data)=>({...v,data:await seal(await aes(raw),new TextEncoder().encode(JSON.stringify(data)))}),unpack=async(v,raw)=>({...NIL,...JSON.parse(new TextDecoder().decode(await unseal(await aes(raw),v.data)))});
+const NIL={watch:[],agents:[],ai:[],book:[],alerts:[],notes:[],chat:[]},pack=async(v,raw,data)=>({...v,data:await seal(await aes(raw),new TextEncoder().encode(JSON.stringify(data)))}),unpack=async(v,raw)=>({...NIL,...JSON.parse(new TextDecoder().decode(await unseal(await aes(raw),v.data)))});
 const opened=async(v,raw,code)=>{try{localStorage.setItem('krutez-key',JSON.stringify({name:v.name,key:B6(raw)}))}catch{}return{user:v.name,rev:v.rev,data:await unpack(v,raw),...(v.wallet?{wallet:v.wallet}:{}),...(code?{code}:{})}};
 /* the account of a wallet, however its address is written */
 const owned=(c,a)=>Object.values(vaults()).find(v=>v.wallet?.chain===c&&(c==='evm'?v.wallet.address.toLowerCase()===a.toLowerCase():v.wallet.address===a));
@@ -225,10 +227,10 @@ const dev=async(action,b={})=>{if(!window.crypto?.subtle)throw bad(400,'This bro
 let me='',rev=0,own=load('krutez-owner',''),timer=0,busy=false,again=false,quietly=false;
 const remote=async(action,b={})=>{let r,d;try{r=await fetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...b}),signal:AbortSignal.timeout(20000)});d=await r.json()}catch(e){throw Error(e.name==='TimeoutError'?'This took too long. Check your connection and try again.':'Could not reach Krutez. Check your connection and try again.')}if(!r.ok)throw Object.assign(Error(d.error||'Something went wrong. Try again.'),{status:r.status,d});return d};
 const call=(action,b)=>local?dev(action,b):remote(action,b);
-const snap=()=>({prefs,watch,agents:agents.map(({hook,...a})=>a),ai:mine,book,alerts});
+const snap=()=>({prefs,watch,agents:agents.map(({hook,...a})=>a),ai:mine,book,alerts,notes:tidy.notes(load('krutez-notes',[])),chat:tidy.chat(load('krutez-chat',[]))});
 const uniq=(a,b,k,n)=>{const m=new Map();[...a,...b].forEach(x=>{const i=k(x);if(!m.has(i))m.set(i,x)});return[...m.values()].slice(0,n)};
-const merge=(x,y)=>({prefs:x.prefs||y.prefs,watch:uniq(x.watch,y.watch,w=>w.a,20),agents:uniq(x.agents,y.agents,a=>[a.name,a.type,a.btc,a.years,a.addr].join('|'),30),ai:uniq(x.ai,y.ai,a=>a.name,20),book:uniq(x.book||[],y.book||[],b=>b.a,50),alerts:uniq(x.alerts,y.alerts,a=>a.t+a.msg,99).sort((a,b)=>b.t-a.t).slice(0,50)});
-const use=x=>{const d={prefs:x.prefs&&tidy.prefs(x.prefs),watch:tidy.watch(x.watch),agents:tidy.agents(x.agents),ai:tidy.ai(x.ai),book:tidy.book(x.book),alerts:tidy.alerts(x.alerts)};quietly=true;const hooks=Object.fromEntries(agents.map(a=>[a.id,a.hook]));watch=d.watch;agents=d.agents.map(a=>({...a,hook:hooks[a.id]||''}));mine=d.ai;alerts=d.alerts;book=d.book||[];showBook();save('krutez-alerts',alerts);showWatch();showAgents();showMine();showAlerts();if(d.prefs)setPrefs(d.prefs);quietly=false;paint()};
+const merge=(x,y)=>({prefs:x.prefs||y.prefs,watch:uniq(x.watch,y.watch,w=>w.a,20),agents:uniq(x.agents,y.agents,a=>[a.name,a.type,a.btc,a.years,a.addr].join('|'),30),ai:uniq(x.ai,y.ai,a=>a.name,20),book:uniq(x.book||[],y.book||[],b=>b.a,50),alerts:uniq(x.alerts,y.alerts,a=>a.t+a.msg,99).sort((a,b)=>b.t-a.t).slice(0,50),notes:uniq(x.notes||[],y.notes||[],n=>n.a,50),chat:(x.chat&&x.chat.length?x.chat:y.chat)||[]});
+const use=x=>{const d={prefs:x.prefs&&tidy.prefs(x.prefs),watch:tidy.watch(x.watch),agents:tidy.agents(x.agents),ai:tidy.ai(x.ai),book:tidy.book(x.book),alerts:tidy.alerts(x.alerts)};try{if(Array.isArray(x.notes))localStorage.setItem('krutez-notes',JSON.stringify(tidy.notes(x.notes)));if(Array.isArray(x.chat))localStorage.setItem('krutez-chat',JSON.stringify(tidy.chat(x.chat)))}catch{}quietly=true;const hooks=Object.fromEntries(agents.map(a=>[a.id,a.hook]));watch=d.watch;agents=d.agents.map(a=>({...a,hook:hooks[a.id]||''}));mine=d.ai;alerts=d.alerts;book=d.book||[];showBook();save('krutez-alerts',alerts);showWatch();showAgents();showMine();showAlerts();if(d.prefs)setPrefs(d.prefs);quietly=false;paint()};
 const note=t=>$('synced').textContent=t;
 const push=async()=>{if(!me)return;if(busy){again=true;return}busy=true;again=false;note('Saving…');
  try{rev=(await call('save',{user:me,rev,data:snap()})).rev;note(local?'Saved on this device':'Saved to your account')}

@@ -4,7 +4,9 @@
 
 A read-only Bitcoin tracker: large transfers, market dashboard, wallet checks and watchlist, transaction explorer and alert agents.
 
-The site is `index.html` with `app.js`, `tools.js` and `motion.js`, and three server functions: `api/agent.js`, `api/account.js` and `api/shield.js`. There is nothing to build when you deploy.
+The site is `index.html` with `app.js`, `tools.js` and `motion.js`, the dashboard (`dashboard.html`, `dashboard.css`, `dashboard.js`, at /dashboard), and four server functions: `api/btc.js` (public Bitcoin data), `api/agent.js`, `api/account.js` and `api/shield.js`. There is nothing to build when you deploy.
+
+`docs/` explains the design: `krutez-audit.md`, `metrics.md` (what every number means), `data-model.md` and `implementation-decisions.md`.
 
 ## Documents
 

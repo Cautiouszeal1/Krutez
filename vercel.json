@@ -9,6 +9,9 @@
     },
     "api/shield.js": {
       "maxDuration": 25
+    },
+    "api/btc.js": {
+      "maxDuration": 30
     }
   },
   "redirects": [
@@ -73,6 +76,12 @@
           "value": "same-origin-allow-popups"
         }
       ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/dashboard",
+      "destination": "/dashboard.html"
     }
   ]
 }

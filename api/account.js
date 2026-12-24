@@ -82,9 +82,12 @@ const clean = d => ({
   agents: rows(d.agents, 30, a => ['size', 'wallet', 'wake', 'above', 'below', 'fee'].includes(a.type) && (a.type !== 'wallet' || ok(ADDR, a.addr)) ? { id: num(a.id, 0, 1e15), name: str(a.name, 40) || 'Agent', type: a.type, btc: num(a.btc, 0, 1e9), years: num(a.years, 1, 15, 5), addr: a.type === 'wallet' ? a.addr : '', cool: num(a.cool, 0, 1440, 1), on: a.on !== false } : null),
   ai: rows(d.ai, 20, a => a.name && a.goal ? { name: str(a.name, 60), goal: str(a.goal, 1200), steps: str(a.steps, 2500), material: str(a.material, 200), web: a.web === true } : null),
   book: rows(d.book, 50, x => ok(/^[A-Za-z0-9]{25,90}$/, x.a) ? { a: x.a, n: str(x.n, 30) || 'Saved address' } : null),
-  alerts: rows(d.alerts, 50, a => ({ n: str(a.n, 40), msg: str(a.msg, 240), t: num(a.t, 0, 1e14), id: ok(/^[0-9a-f]{64}$/, a.id) ? a.id : '' }))
+  alerts: rows(d.alerts, 50, a => ({ n: str(a.n, 40), msg: str(a.msg, 240), t: num(a.t, 0, 1e14), id: ok(/^[0-9a-f]{64}$/, a.id) ? a.id : '' })),
+  // Dashboard: private notes on addresses, and the last AI analyst conversation.
+  notes: rows(d.notes, 50, x => ok(/^[A-Za-z0-9]{25,90}$/, x.a) && str(x.text, 280) ? { a: x.a, text: str(x.text, 280), t: num(x.t, 0, 1e14) } : null),
+  chat: rows(d.chat, 30, m => (m.r === 'u' || m.r === 'a') && str(m.t, 2000) ? { r: m.r, t: str(m.t, 2000), at: num(m.at, 0, 1e14) } : null)
 });
-const EMPTY = { watch: [], agents: [], ai: [], book: [], alerts: [] };
+const EMPTY = { watch: [], agents: [], ai: [], book: [], alerts: [], notes: [], chat: [] };
 // Save only if the login is still valid and nobody else saved since this device last read the record.
 const SWAP = "local u=redis.call('GET',KEYS[2]) if not u or cjson.decode(u).v~=ARGV[3] then return -2 end local c=redis.call('GET',KEYS[1]) local r=0 if c then r=cjson.decode(c).rev end if r~=tonumber(ARGV[1]) then return -1 end redis.call('SET',KEYS[1],ARGV[2]) return r+1";
 // Change or delete an account in one step, only if it is still the version that was checked. Two changes at once can't undo each other.
