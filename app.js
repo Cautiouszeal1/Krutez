@@ -31,9 +31,9 @@ document.addEventListener('click',e=>{if(!e.target.closest('header'))menu(false)
 /* feed */
 const draw=()=>{const s=$('plot'),W=s.clientWidth,H=340,L=64,now=Date.now(),min=+$('min').value;if(!W)return;
  const y=v=>H-34-Math.min(4,Math.log10(Math.max(1,v)))/4*(H-76),x=t=>L+(1-(now-t)/36e5)*(W-L-30),R=b=>Math.min(30,3+Math.sqrt(b)*.55);
- let o=[1,10,100,1000,10000].map(v=>`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#45433f"/><text x="12" y="${y(v)+4}">${v.toLocaleString('en')}</text>`).join('')+`<text x="12" y="20">BTC</text><text x="${L}" y="${H-9}">1 hour ago</text><text x="${W-14}" y="${H-9}" text-anchor="end">Now</text>`;
+ let o=[1,10,100,1000,10000].map(v=>`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#253044"/><text x="12" y="${y(v)+4}">${v.toLocaleString('en')}</text>`).join('')+`<text x="12" y="20">BTC</text><text x="${L}" y="${H-9}">1 hour ago</text><text x="${W-14}" y="${H-9}" text-anchor="end">Now</text>`;
  const a=txs.filter(t=>t.btc>=min&&now-t.t<36e5).sort((p,q)=>q.btc-p.btc).slice(0,700);
- o+=a.map(t=>`<circle data-i="${esc(t.id.slice(-16))}" cx="${x(t.t)}" cy="${y(t.btc)}" r="${R(t.btc)}" fill="${t.btc>=500?'#ff7a45':'#bdbab3'}" fill-opacity="${t.btc>=500?.88:.6}" stroke="#2a2927"><title>${fmt(t.btc)} BTC, ${ago(t.t)}</title></circle>`).join('');
+ o+=a.map(t=>`<circle data-i="${esc(t.id.slice(-16))}" cx="${x(t.t)}" cy="${y(t.btc)}" r="${R(t.btc)}" fill="${t.btc>=500?'#8b7cff':'#95a3b7'}" fill-opacity="${t.btc>=500?.88:.6}" stroke="#0b111b"><title>${fmt(t.btc)} BTC, ${ago(t.t)}</title></circle>`).join('');
  if(a[0]){const r=R(a[0].btc),X=x(a[0].t),e=X>W*.6;o+=`<text class="big" x="${X+(e?-r-8:r+8)}" y="${y(a[0].btc)+4}" text-anchor="${e?'end':'start'}">${fmt(a[0].btc)} BTC</text>`}
  else o+=`<text x="${(W+L)/2}" y="${H/2-8}" text-anchor="middle">${txs.length?'No transfers this size yet':'Reading the latest blocks…'}</text>`;s.innerHTML=o};
 const list=()=>{const min=+$('min').value,a=txs.filter(t=>t.btc>=min).sort((p,q)=>q.t-p.t||q.btc-p.btc).slice(0,10);
@@ -357,7 +357,7 @@ const start=async()=>{for(;;){try{await poll(1);break}catch{$('state').textConte
 $('min').onchange=()=>put({min:+$('min').value});$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause';state()};
 
 /* token: share, cliff months, vesting months */
-const A=[['Agent rewards',34,0,48,'#a52d08'],['Treasury',18,6,42,'#2a2927'],['Ecosystem grants',16,0,48,'#d97a50'],['Team',15,12,36,'#6d6a64'],['Backers',10,12,24,'#98958d'],['Liquidity',7,0,0,'#c3a89b']];
+const A=[['Agent rewards',34,0,48,'#8b7cff'],['Treasury',18,6,42,'#3d4a66'],['Ecosystem grants',16,0,48,'#5d4bc9'],['Team',15,12,36,'#b4aaff'],['Backers',10,12,24,'#95a3b7'],['Liquidity',7,0,0,'#c7beff']];
 const un=(a,m)=>a[3]?a[1]*Math.min(1,Math.max(0,(m-a[2])/a[3])):a[1],tot=m=>A.reduce((s,a)=>s+un(a,m),0);
 $('c0').textContent=tot(0)+'%';$('c12').textContent=tot(12).toFixed(1)+'%';
 $('alloc').innerHTML=A.map(a=>`<div class="al"><div><span style="all:unset">${a[0]}</span>${a[1]}%</div><i style="width:${a[1]/34*100}%;background:${a[4]}"></i><span>${a[1]*10} million KRTZ. ${a[3]?(a[2]?`Locked ${a[2]} months, then monthly`:'Monthly')+` over ${a[3]} months`:'Available at launch'}</span></div>`).join('');
