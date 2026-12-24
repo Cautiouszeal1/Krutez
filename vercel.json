@@ -38,11 +38,6 @@
       "permanent": false
     },
     {
-      "source": "/",
-      "destination": "/dashboard",
-      "permanent": false
-    },
-    {
       "source": "/krutez-security-audit.pdf",
       "destination": "/krutez-security-audit-v2.2.pdf",
       "permanent": false
