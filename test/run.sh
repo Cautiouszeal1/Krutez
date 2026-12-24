@@ -5,6 +5,7 @@ cd "$(dirname "$0")"
 for f in ../*.js ../api/*.js ../api/_lib/*.js; do node --check "$f"; done
 # The site refuses inline scripts, so a page that has one is broken.
 if grep -nE '<script>|<[^>]+ on[a-z]+="' ../*.html; then echo "Inline code found"; exit 1; fi
+node flow.js
 node rules.js
 node signatures.js
 node limits.js

@@ -4,7 +4,9 @@
 
 A read-only Bitcoin tracker: large transfers, market dashboard, wallet checks and watchlist, transaction explorer and alert agents.
 
-The site is `index.html` with `app.js`, `tools.js` and `motion.js`, and three server functions: `api/agent.js`, `api/account.js` and `api/shield.js`. There is nothing to build when you deploy.
+The site is `index.html` with `app.js`, `tools.js`, `flow.js` and `motion.js`, and three server functions: `api/agent.js`, `api/account.js` and `api/shield.js`. There is nothing to build when you deploy.
+
+`flow.js` works out how much a transaction really paid, after removing the change the sender kept. `docs/data-methodology.md` explains the rules.
 
 ## Documents
 

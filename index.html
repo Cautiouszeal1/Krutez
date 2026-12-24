@@ -94,7 +94,7 @@ dialog{border:0;border-radius:10px;padding:0;width:min(440px,calc(100vw - 24px))
 <svg id="plot" role="img" aria-label="Bitcoin transfers over the last hour, larger transfers drawn higher and bigger"></svg>
 <div class="bar"><span id="state" role="status">Connecting to the Bitcoin network…</span><label for="min">Show from <select id="min"><option value="1">1 BTC</option><option value="10" selected>10 BTC</option><option value="100">100 BTC</option><option value="1000">1,000 BTC</option></select></label><button class="alt" id="pause">Pause</button></div>
 <ul id="feed"></ul>
-<p class="small" style="margin-top:12px">Krutez reads the transactions in each new block, plus a sample of those still waiting. From 100 BTC up, amounts leave out change sent back to the same address. Change sent to a new address can't be told apart from a payment. "Up to" means the change check is missing.</p>
+<p class="small" style="margin-top:12px">Krutez reads the transactions in each new block, plus a sample of those still waiting. From 100 BTC up, Krutez removes the change a sender keeps. "About" means the change was worked out from clues, such as a round payment amount or the next transaction spending it, and could be wrong. "Up to" means the change could not be worked out, so the payment may be smaller.</p>
 </section>
 
 <style>
@@ -259,5 +259,6 @@ footer{display:flex;flex-wrap:wrap;gap:10px 40px;justify-content:space-between}f
 <div id="toast" role="status" hidden></div>
 
 <script src="tools.js"></script>
+<script src="flow.js"></script>
 <script src="app.js"></script>
 <script src="motion.js"></script></body></html>
