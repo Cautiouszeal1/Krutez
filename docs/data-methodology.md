@@ -34,7 +34,7 @@ If every output went back to paying addresses, the payment is 0 (method `self`) 
 
 - Rules 2 and 3 are well-known clues, not proof. They can be wrong, for example when a payment happens to be a non-round amount to an address of the same type. That is why they are labelled "About".
 - Transactions with more than two outputs (batches, exchange withdrawals, CoinJoins) get no guess unless rule 1 applies.
-- Rule 3 only sees transactions that are both in the browser's recent feed (up to a few thousand). An alert from an agent can fire before a later transaction corrects the amount; the feed updates, the alert already sent does not.
+- Rule 3 only sees transactions that are both in the browser's recent feed (up to a few thousand). So that alerts use the corrected amount, an alert for a transaction of 100 BTC or more whose change is unknown waits 45 seconds (`HOLD` in `app.js`) and then checks the amount again. A correction that arrives later than that updates the feed but not an alert already sent.
 - Under 100 BTC, transactions are not fetched in full, so they always show the output total as "Up to".
 - Big transfers are often exchanges moving their own coins. Krutez has no reliable labels for exchanges and does not claim any.
 

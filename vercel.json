@@ -17,7 +17,7 @@
       "has": [
         {
           "type": "host",
-          "value": ".*\\.vercel\\.app"
+          "value": "krutez\\.vercel\\.app"
         }
       ],
       "destination": "https://krutez.com/",
@@ -28,7 +28,7 @@
       "has": [
         {
           "type": "host",
-          "value": ".*\\.vercel\\.app"
+          "value": "krutez\\.vercel\\.app"
         }
       ],
       "destination": "https://krutez.com/$1",

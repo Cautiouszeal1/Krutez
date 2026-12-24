@@ -73,7 +73,8 @@ Live feed and chart, market dashboard, wallet status and watchlist (20 wallets),
 
 - `flow.js` (new), `test/flow.js` (new), `test/run.sh` (runs the new tests)
 - `app.js` (uses `flow.js`, labels About / Up to, corrects earlier amounts in a peel chain)
-- `index.html` (loads `flow.js`, feed explanation), `whitepaper.html` (section 6.1)
+- `index.html` (loads `flow.js`, feed explanation), `whitepaper.html` and `krutez-whitepaper.pdf` (section 6.1)
+- `vercel.json` (only the production `.vercel.app` address redirects, so branch previews work)
 - `docs/` (this file, `data-methodology.md`, `implementation-decisions.md`)
 
 ## Rollback
