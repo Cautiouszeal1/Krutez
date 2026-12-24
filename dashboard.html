@@ -3,34 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Krutez Intelligence</title>
+<title>Krutez dashboard</title>
 <link rel="canonical" href="https://www.krutez.com/dashboard">
-<meta property="og:title" content="Krutez Intelligence">
+<meta property="og:title" content="Krutez dashboard">
 <meta property="og:description" content="Track large Bitcoin transactions, check wallets, set alerts and use Bitcoin tools.">
 <meta property="og:image" content="https://www.krutez.com/preview.png">
 <meta property="og:url" content="https://www.krutez.com/dashboard">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="Krutez dashboard: large Bitcoin transactions, wallet checks, watchlists, alerts, an AI analyst and Bitcoin utilities.">
-<meta name="theme-color" content="#080b12">
+<meta name="theme-color" content="#2a2927">
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="dashboard.css">
+<script src="theme.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <div class="shell">
   <aside class="side" id="side" aria-label="Dashboard menu">
-    <a class="brand" href="#overview" aria-label="Krutez Intelligence, overview"><span class="brand-mark" aria-hidden="true">K</span><span>KRUTEZ<small>INTELLIGENCE</small></span></a>
+    <a class="brand" href="/" aria-label="Krutez home page"><img src="mark.png" alt="" width="34" height="34"><span>KRUTEZ<small>Dashboard</small></span></a>
     <nav aria-label="Sections">
-      <p class="label">WORKSPACE</p>
-      <a href="#overview" data-page="overview"><i aria-hidden="true">◫</i>Overview</a>
+      <p class="label">Track</p>
+      <a href="#overview" data-page="overview"><i aria-hidden="true">▦</i>Overview</a>
       <a href="#whales" data-page="whales"><i aria-hidden="true">◉</i>Whale tracker</a>
       <a href="#wallet" data-page="wallet"><i aria-hidden="true">◈</i>Wallet intelligence</a>
-      <a href="#analyst" data-page="analyst"><i aria-hidden="true">✳</i>AI analyst</a>
+      <a href="#analyst" data-page="analyst"><i aria-hidden="true">✦</i>AI analyst</a>
       <a href="#tokens" data-page="tokens"><i aria-hidden="true">◇</i>Token intelligence</a>
-      <p class="label">YOURS</p>
+      <p class="label">Yours</p>
       <a href="#watchlists" data-page="watchlists"><i aria-hidden="true">☆</i>Watchlists</a>
-      <a href="#alerts" data-page="alerts"><i aria-hidden="true">♧</i>Alerts</a>
+      <a href="#alerts" data-page="alerts"><i aria-hidden="true">⚑</i>Alerts</a>
       <a href="#utilities" data-page="utilities"><i aria-hidden="true">⌘</i>Utilities</a>
       <a href="#settings" data-page="settings"><i aria-hidden="true">⚙</i>Settings</a>
     </nav>
@@ -44,7 +45,7 @@
   <div class="main">
     <header class="top">
       <button type="button" class="icon menu" id="menu" aria-label="Open the menu" aria-expanded="false" aria-controls="side">☰</button>
-      <div class="title"><p class="eyebrow">KRUTEZ / INTELLIGENCE</p><h1 id="page-title">Overview</h1></div>
+      <div class="title"><p class="eyebrow">KRUTEZ DASHBOARD</p><h1 id="page-title">Overview</h1></div>
       <form class="search" id="search" role="search">
         <label class="sr" for="search-input">Search a Bitcoin address or transaction ID</label>
         <input id="search-input" placeholder="Search a BTC address or transaction ID" autocomplete="off" spellcheck="false">
@@ -52,7 +53,7 @@
       </form>
     </header>
     <main id="main" tabindex="-1" aria-live="polite"><p class="loading">Loading…</p></main>
-    <footer class="foot"><span>Krutez Intelligence</span><span>Read-only. Never share a seed phrase. Not financial advice.</span></footer>
+    <footer class="foot"><span>Read-only. Krutez never asks for seed phrases or private keys.</span><span>Not financial advice.</span></footer>
   </div>
 </div>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
