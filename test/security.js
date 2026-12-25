@@ -34,5 +34,5 @@ const A=(b,o={})=>raw('/api/account',{...o,body:JSON.stringify(b)}),me=c=>raw('/
  // guessing
  let l;for(let i=0;i<9;i++)l=await A({action:'login',name:'victim_x',password:'guess'+i},{ip:'same'});t('guess limit',l.s===429);
  const ip=a=>G.ip({headers:{'x-real-ip':a}});t('ipv6 block',ip('2001:db8:1:2::1')===ip('2001:0db8:1:2:ffff:1:2:3')&&ip('2001:db8:1:3::1')!==ip('2001:db8:1:2::1')&&ip('1.2.3.4')==='1.2.3.4'&&ip('::ffff:1.2.3.4')==='1.2.3.4',[ip('2001:db8:1:2::1'),ip('2001:0db8:1:2:ffff:1:2:3')]);
- const h=(await raw('/',{method:'GET',origin:''})).h;t('headers',/script-src 'self';/.test(h['content-security-policy'])&&h['x-frame-options']==='DENY'&&h['permissions-policy']);
+ const h=(await raw('/',{method:'GET',origin:''})).h;t('headers',/script-src 'self'( https:\/\/www\.googletagmanager\.com)?;/.test(h['content-security-policy'])&&!/unsafe-(inline|eval)[^;]*;\s*style/.test(h['content-security-policy'].split('style-src')[0])&&h['x-frame-options']==='DENY'&&h['permissions-policy']);
  console.log('security: passed',ok,'failed',bad);process.exit(bad?1:0)})();
