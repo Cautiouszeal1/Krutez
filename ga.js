@@ -22,7 +22,8 @@
   };
 
   const ask = () => {
-    if (document.getElementById('kz-consent')) return;
+    // Not on saved copies of a page (file://), such as the PDFs made from these pages.
+    if (location.protocol === 'file:' || document.getElementById('kz-consent')) return;
     const box = document.createElement('div');
     box.id = 'kz-consent';
     box.setAttribute('role', 'dialog');
