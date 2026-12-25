@@ -134,9 +134,9 @@ const call = (query, { method = 'GET', host = 'krutez.com', ip = '1.1.1.1' } = {
   r = await call({ op: 'network' });
   t('network status', r.s === 200 && r.j.data.height === 105 && r.j.data.fees.fastest === 3 && r.j.data.difficulty.remainingBlocks === 400, r.j);
   r = await call({ op: 'health' });
-  t('health', r.s === 200 && r.j.data.bitcoin === 'online' && r.j.data.chains.ethereum === 'not configured');
-  r = await call({ op: 'token', network: 'ethereum' });
-  t('token says not configured', r.s === 501 && r.j.error.code === 'PROVIDER_NOT_CONFIGURED');
+  t('health', r.s === 200 && r.j.data.bitcoin === 'online' && r.j.data.tokenProvider === 'public nodes');
+  r = await call({ op: 'token', network: 'ethereum', address: '0x12' });
+  t('bad token address refused', r.s === 400 && r.j.error.code === 'INVALID_ADDRESS');
   r = await call({ op: 'token', network: 'bitcoin' });
   t('bitcoin is not a token network', r.s === 400 && r.j.error.code === 'NOT_A_TOKEN_NETWORK');
   r = await call({ op: 'address', address: X, network: 'ethereum' });

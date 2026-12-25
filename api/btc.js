@@ -4,6 +4,7 @@
 //   { ok: true, data, meta: { source, fetchedAt, cached } }
 //   { ok: false, error: { code, message } }
 const B = require('./_lib/btc.js');
+const T = require('./_lib/tokens.js');
 const { host, ip } = require('./_lib/guard.js');
 
 const env = process.env;
@@ -36,8 +37,8 @@ const ops = {
       data: {
         status: bitcoin === 'online' ? 'ok' : 'degraded', bitcoin, height,
         accountsStorage: hasDb() ? 'server' : 'browser', ai: hasAi() ? 'configured' : 'not configured',
-        chains: { bitcoin: bitcoin === 'online' ? 'live' : 'unavailable', ethereum: 'not configured', solana: 'not configured' },
-        tokenProvider: 'not configured'
+        chains: { bitcoin: bitcoin === 'online' ? 'live' : 'unavailable', ethereum: 'tokens only', solana: 'tokens only' },
+        tokenProvider: 'public nodes', builtInAnalyst: true
       }, source: 'Krutez', cached: false
     };
   },
@@ -53,12 +54,12 @@ const ops = {
     if (![1, 2, 3].includes(blocks)) throw new B.Problem(400, 'INVALID_RANGE', 'Choose 1, 2 or 3 blocks.');
     return B.whales({ minSats: s.toString(), blocks });
   },
-  // No token data provider is connected. This says so instead of showing made-up numbers.
+  // Token facts read from the Ethereum or Solana blockchain through free public nodes. No key needed.
   async token(q) {
     const network = one(q, 'network', 20).toLowerCase();
     if (network === 'bitcoin') throw new B.Problem(400, 'NOT_A_TOKEN_NETWORK', 'Bitcoin has no token contracts like Ethereum or Solana.');
     if (!['ethereum', 'solana'].includes(network)) throw new B.Problem(400, 'UNSUPPORTED_NETWORK', 'Choose Ethereum or Solana.');
-    throw new B.Problem(501, 'PROVIDER_NOT_CONFIGURED', `No ${network === 'ethereum' ? 'Ethereum' : 'Solana'} token data provider is connected yet.`);
+    return T.token(network, one(q, 'address', 64));
   }
 };
 

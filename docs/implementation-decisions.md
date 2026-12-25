@@ -51,3 +51,10 @@ No secrets, tokens or personal data are recorded here.
 
 - **Decision:** every lookup shows its source and time, as the kit requires.
 - **Note:** this differs from an earlier wish not to name free data services on the site. The kit's rule is newer and more specific, so it was followed. The owner can ask for it to be changed.
+
+## 2026-12-25: Everything works with no keys
+
+- **Decision:** token lookups read Ethereum (ERC-20) and Solana (SPL) token facts from free public nodes (publicnode.com, llamarpc.com, Solana's public endpoint), with the price from CoinGecko's free endpoint when the token is listed. When no AI key is set, the dashboard's analyst uses a built-in, rule-based analyst on the same real data, and says so in every answer.
+- **Reason:** the owner asked for every part to work without connecting paid APIs, using real data only.
+- **Trade-off:** public nodes and the free price endpoint have rate limits, so a busy moment can show "try again". Solana token names, holders and liquidity are not read. The home page's AI agent builder still needs an AI key, and stays hidden without one.
+- **Owner approval:** requested by the owner.

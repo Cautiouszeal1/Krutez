@@ -179,9 +179,9 @@ const pages = {
       </div>
       <section class="card mt"><h3>What works today</h3><div class="grid g3">
         ${[['Bitcoin transactions, wallets and blocks', st.health ? (st.health.bitcoin === 'online' ? 'Live' : 'Unavailable') : 'Checking', st.health && st.health.bitcoin === 'online' ? 'good' : 'warn'],
-           ['AI analyst', st.health ? (st.health.ai === 'configured' ? 'Switched on' : 'Not switched on yet') : 'Checking', st.health && st.health.ai === 'configured' ? 'good' : 'warn'],
+           ['Analyst', st.health ? (st.health.ai === 'configured' ? 'AI on' : 'Built-in, no key needed') : 'Checking', st.health ? 'good' : ''],
            ['Saved data', st.health ? (st.health.accountsStorage === 'server' ? 'Synced to accounts' : 'Kept in this browser') : 'Checking', st.health && st.health.accountsStorage === 'server' ? 'good' : ''],
-           ['Ethereum and Solana', 'Not connected yet', 'warn'], ['Token data', 'Not connected yet', 'warn'], ['Alerts while this page is closed', 'Not available yet', 'warn']]
+           ['Ethereum and Solana tokens', 'Live, from the blockchain', 'good'], ['Token prices', 'Live when listed', 'good'], ['Alerts while this page is closed', 'Not available yet', 'warn']]
           .map(([a, b, k]) => `<div class="kv"><b>${esc(a)}</b><span>${pill(b, k)}</span></div>`).join('')}</div></section>`;
   },
 
@@ -226,16 +226,17 @@ const pages = {
 
   analyst() {
     const chat = read('chat'), ai = st.ai;
-    return head('AI analyst', 'Ask about a Bitcoin transaction or address. Krutez fetches the data first, and the AI answers only from it, with sources.', chat.length ? `<button type="button" class="alt" data-act="chat-clear">Clear conversation</button>` : '') +
-      (!ai ? '<p class="loading"><span class="spin"></span> Checking the AI…</p>' : !ai.ready ? `<div class="note">The AI analyst is not switched on yet. It needs an AI key in the server settings. Everything else on the dashboard works without it.</div>` : '') +
+    const can = ai && !st.aiBusy;
+    return head('AI analyst', 'Ask about a Bitcoin transaction or address. Krutez fetches the real data first and answers only from it, with sources.', chat.length ? `<button type="button" class="alt" data-act="chat-clear">Clear conversation</button>` : '') +
+      (!ai ? '<p class="loading"><span class="spin"></span> Checking the analyst…</p>' : ai.ready ? `<div class="note good">AI analyst on. Answers come from an AI that reads only the data Krutez fetched.</div>` : `<div class="note info">Built-in analyst. No AI key is set, so answers come from fixed rules applied to the real data. They are exact, but shorter than an AI's.</div>`) +
       `<section class="card chat"><div class="log" id="log">${chat.length ? chat.map(m => `<div class="msg ${m.r}">${esc(m.t)}</div>`).join('') : `<div class="msg">Paste a transaction ID or a Bitcoin address in your question, for example: “What happened in this transaction? …” I answer only from data Krutez fetches, and I say when the data can’t answer.</div>`}${st.aiBusy ? '<div class="msg"><span class="spin"></span> Fetching the data and thinking…</div>' : ''}</div>
-      <form data-form="ask" class="compose"><label class="sr" for="ask-in">Your question</label><input id="ask-in" name="q" maxlength="600" placeholder="Ask about a transaction ID or address" autocomplete="off" ${ai && ai.ready && !st.aiBusy ? '' : 'disabled'} required><button type="submit" ${ai && ai.ready && !st.aiBusy ? '' : 'disabled'}>Ask</button></form>
+      <form data-form="ask" class="compose"><label class="sr" for="ask-in">Your question</label><input id="ask-in" name="q" maxlength="600" placeholder="Ask about a transaction ID or address" autocomplete="off" ${can ? '' : 'disabled'} required><button type="submit" ${can ? '' : 'disabled'}>Ask</button></form>
       <p class="hint">Never paste a seed phrase or private key. Krutez blocks them before anything is sent.</p></section>`;
   },
 
   tokens() {
-    return head('Token intelligence', 'Token data for Ethereum and Solana, shown only when a real data provider is connected.') +
-      `<div class="note">No token data provider is connected yet, so no token prices, holders or liquidity are shown. Nothing here is made up. Bitcoin has no token contracts like Ethereum or Solana.</div>
+    return head('Token intelligence', 'Look up an Ethereum or Solana token. Its facts are read straight from the blockchain.') +
+      `<div class="note info">Supply and decimals come from the blockchain through free public nodes. The price comes from CoinGecko when the token is listed there. Holders and liquidity are not shown yet. Bitcoin has no tokens like these.</div>
       <section class="card"><form data-form="token" class="grid g3"><div class="field"><label for="t-net">Network</label><select id="t-net" name="network"><option value="ethereum">Ethereum</option><option value="solana">Solana</option></select></div>
       <div class="field"><label for="t-addr">Token contract or mint address</label><input id="t-addr" name="address" maxlength="64" autocomplete="off" spellcheck="false" placeholder="0x… or a Solana mint address" required></div><div class="field" style="align-self:end"><button type="submit">Check</button></div></form><div id="token-out"></div></section>`;
   },
@@ -295,7 +296,7 @@ const pages = {
         <div class="field"><label for="s-min">Default whale minimum</label><select id="s-min" name="min">${[10, 100, 1000].map(v => `<option value="${v}"${Number(st.wmin) === v ? ' selected' : ''}>${v.toLocaleString('en')} BTC</option>`).join('')}</select></div>
         <button type="submit">Save</button></form><p class="hint">Shared with the home page.</p></section>
       <section class="card"><div class="card-head"><h3>Connections</h3><button type="button" class="alt small" data-act="health">Check again</button></div>
-        ${h ? [['Bitcoin data', h.bitcoin === 'online' ? 'Live' : 'Unavailable', h.bitcoin === 'online' ? 'good' : 'bad'], ['Your saved data', acct.mode === 'cloud' ? 'Synced to your account' : h.accountsStorage === 'server' ? 'This device (log in to sync)' : 'This device', acct.mode === 'cloud' ? 'good' : ''], ['AI analyst', h.ai === 'configured' ? 'Switched on' : 'Not switched on', h.ai === 'configured' ? 'good' : 'warn'], ['Ethereum', 'Not connected', 'warn'], ['Solana', 'Not connected', 'warn'], ['Token data', 'Not connected', 'warn']].map(([a, b, k]) => `<div class="kv"><b>${a}</b><span>${pill(b, k)}</span></div>`).join('') : '<p class="loading"><span class="spin"></span> Checking…</p>'}</section>
+        ${h ? [['Bitcoin data', h.bitcoin === 'online' ? 'Live' : 'Unavailable', h.bitcoin === 'online' ? 'good' : 'bad'], ['Your saved data', acct.mode === 'cloud' ? 'Synced to your account' : h.accountsStorage === 'server' ? 'This device (log in to sync)' : 'This device', acct.mode === 'cloud' ? 'good' : ''], ['Analyst', h.ai === 'configured' ? 'AI on' : 'Built-in (add an AI key for longer answers)', 'good'], ['Ethereum tokens', 'Live, public nodes', 'good'], ['Solana tokens', 'Live, public nodes', 'good'], ['Token prices', 'CoinGecko, when listed', 'good']].map(([a, b, k]) => `<div class="kv"><b>${a}</b><span>${pill(b, k)}</span></div>`).join('') : '<p class="loading"><span class="spin"></span> Checking…</p>'}</section>
       <section class="card"><h3>Your data</h3><p class="muted">Notes and the AI conversation are saved ${acct.mode === 'cloud' ? 'to your account' : 'in this browser'}. Watchlists and alert rules are shared with the home page.</p><button type="button" class="alt" data-act="wipe">Delete my notes and AI conversation</button></section>
       <section class="card"><h3>Safety</h3><p class="muted">Krutez only needs public addresses and transaction IDs. Never type a seed phrase, private key or exchange password into any website. Server keys stay in the hosting settings and never reach this page.</p></section></div>`;
   }
@@ -310,6 +311,67 @@ const txDetail = t => `<section class="card mt" id="txd" tabindex="-1"><div clas
   <div class="grid g2 mt"><div><h3>Inputs (${t.inputCount})</h3><div class="tw"><table><thead><tr><th>From</th><th class="num">BTC</th></tr></thead><tbody>${t.inputs.slice(0, 60).map(i => `<tr><td>${i.coinbase ? 'New coins (miner reward)' : i.address ? addrLink(i.address) : '<span class="muted">Unknown</span>'}</td><td class="num">${i.valueSats === null ? '—' : coin(i.valueSats)}</td></tr>`).join('')}</tbody></table></div>${t.inputCount > 60 ? `<p class="hint">First 60 of ${t.inputCount}.</p>` : ''}</div>
   <div><h3>Outputs (${t.outputCount})</h3><div class="tw"><table><thead><tr><th>To</th><th class="num">BTC</th></tr></thead><tbody>${t.outputs.slice(0, 60).map(o => `<tr><td>${o.address ? addrLink(o.address) : '<span class="muted">' + esc(o.type || 'No address') + '</span>'} ${o.toPayer ? pill('Back to sender') : ''}</td><td class="num">${coin(o.valueSats)}</td></tr>`).join('')}</tbody></table></div>${t.outputCount > 60 ? `<p class="hint">First 60 of ${t.outputCount}.</p>` : ''}</div></div>
   <p class="hint">${esc(METHOD)}</p>${meta(st.txMeta)}</section>`;
+
+const num = (v, d = 2) => Number(v).toLocaleString('en', { maximumFractionDigits: d });
+const tokenCard = (t, m) => {
+  const p = t.price || {};
+  const priceRow = p.status === 'listed' ? `<div class="kv"><b>Price</b><span>$${Number(p.usd).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: p.usd < 1 ? 6 : p.usd < 10 ? 4 : 2 })}${p.change24hPercent !== null ? ` (${p.change24hPercent > 0 ? '+' : ''}${p.change24hPercent.toFixed(2)}% in 24 h)` : ''}</span></div>${p.marketCapUsd ? `<div class="kv"><b>Market value</b><span>$${num(p.marketCapUsd, 0)}</span></div>` : ''}${p.volume24hUsd ? `<div class="kv"><b>Traded in 24 h</b><span>$${num(p.volume24hUsd, 0)}</span></div>` : ''}`
+    : `<div class="kv"><b>Price</b><span>${p.status === 'not listed' ? 'Not listed on CoinGecko' : p.status === 'busy' ? 'Price service busy. Try again soon.' : 'Not available right now'}</span></div>`;
+  const auth = t.authorities ? `<div class="kv"><b>More can be created</b><span>${t.authorities.canMintMore ? pill('Yes', 'warn') + ' <span class="mono">' + esc(cut(t.authorities.mint, 5)) + '</span>' : pill('No', 'good')}</span></div><div class="kv"><b>Holders can be frozen</b><span>${t.authorities.canFreeze ? pill('Yes', 'warn') : pill('No', 'good')}</span></div>` : '';
+  return `<div class="out"><div class="card-head"><h3>${esc(t.name || (t.network === 'solana' ? 'Solana token' : 'Token'))}${t.symbol ? ' (' + esc(t.symbol) + ')' : ''}</h3><div class="row">${copyBtn(t.address)}${ext(t.explorer)}</div></div>
+    <div class="kv"><b>Network</b><span>${t.network === 'ethereum' ? 'Ethereum' : 'Solana'}, ${esc(t.standard)}</span></div>
+    <div class="kv"><b>Address</b><span class="mono wrap">${esc(t.address)}</span></div>
+    <div class="kv"><b>Total supply</b><span>${t.totalSupply === null ? 'Not readable' : esc(Number(t.totalSupply) >= 1e6 ? num(t.totalSupply, 0) : t.totalSupply)}</span></div>
+    <div class="kv"><b>Decimals</b><span>${t.decimals === null ? 'Not readable' : t.decimals}</span></div>${auth}${priceRow}
+    <p class="hint">${t.network === 'solana' && !t.name ? 'Solana token names are not read yet. ' : ''}A real token can still be a scam: check the address on the project's own site.</p>${meta(m)}</div>`;
+};
+
+// The built-in analyst: fixed rules applied to real data, used when no AI key is set. It never guesses owners.
+const builtIn = async q => {
+  const ids = [...new Set((q.match(/\b[0-9a-fA-F]{64}\b/g) || []).map(x => x.toLowerCase()))].slice(0, 2);
+  const addrs = [...new Set((q.match(/\b(bc1[02-9ac-hj-np-zA-HJ-NP-Z]{11,71}|[13][1-9A-HJ-NP-Za-km-z]{25,34})\b/g) || []).map(a => validAddress(a)).filter(r => r.ok).map(r => r.address))].slice(0, 2);
+  if (!ids.length && !addrs.length) return 'Paste a Bitcoin transaction ID (64 characters) or a Bitcoin address in your question. The built-in analyst explains only data it can look up, so it can’t answer general questions or predict prices.';
+  const parts = [], used = [];
+  for (const id of ids) {
+    try {
+      const t = (await api('tx', { txid: id })).data; used.push('Transaction ' + cut(id, 6));
+      const back = big(t.returnedToSenderSats) || 0n, total = big(t.totalOutSats) || 0n;
+      const largest = t.outputs.reduce((m, o) => (big(o.valueSats) > big(m.valueSats) ? o : m), t.outputs[0] || { valueSats: '0' });
+      const facts = [
+        t.confirmed ? `Confirmed in block ${Number(t.blockHeight).toLocaleString('en')}, ${t.confirmations.toLocaleString('en')} confirmations (${when(t.blockTime)}).` : 'Not confirmed yet: it is waiting to go into a block.',
+        `${t.inputCount} input${t.inputCount === 1 ? '' : 's'} and ${t.outputCount} output${t.outputCount === 1 ? '' : 's'}. Total output: ${coin(t.totalOutSats)} BTC.`,
+        t.coinbase ? 'This is a miner’s reward: new coins, with no fee.' : t.feeSats === null ? 'The fee is unknown because an input value is missing.' : `Fee: ${Number(t.feeSats).toLocaleString('en')} satoshis${t.feeRate ? ` (${t.feeRate.toFixed(1)} sat/vB)` : ''}.`,
+        back ? `${coin(t.returnedToSenderSats)} BTC went back to an address that paid in (change). ${coin(t.sentToOthersSats)} BTC went to other addresses.` : `Nothing went back to an address that paid in. ${coin(t.sentToOthersSats)} BTC went to other addresses.`,
+        largest && largest.address ? `Largest single output: ${coin(largest.valueSats)} BTC to ${cut(largest.address, 6)}.` : ''
+      ].filter(Boolean);
+      const maybe = [];
+      if (t.coinbase) maybe.push('A mining pool collected its block reward.');
+      else if (total && back === total) maybe.push('Everything went back to addresses that paid in. This looks like a wallet moving its own coins, not a payment to someone else.');
+      else if (t.outputCount >= 20) maybe.push('Many outputs at once. Exchanges and mining pools often pay many people in one transaction. Not certain.');
+      else if (t.inputCount >= 20 && t.outputCount <= 2) maybe.push('Many inputs joined into one or two outputs. Wallets do this to tidy up small amounts. Not certain.');
+      else if (t.outputCount === 2 && back) maybe.push('One payment plus change: the most common shape of a Bitcoin payment.');
+      else if (t.outputCount === 2) maybe.push('Two outputs: often a payment plus change sent to a new address. Which one is the change can’t be known for sure.');
+      else maybe.push('The data fits more than one explanation, so none is given.');
+      parts.push(`Transaction ${cut(id, 8)}\n\nFacts\n${facts.map(f => '• ' + f).join('\n')}\n\nPossible explanations\n${maybe.map(f => '• ' + f).join('\n')}`);
+    } catch (e) { parts.push(`Transaction ${cut(id, 8)}: ${e.message}`); }
+  }
+  for (const a of addrs) {
+    try {
+      const [s, h] = await Promise.all([api('address', { address: a }), api('address-txs', { address: a })]); used.push('Address ' + cut(a, 6));
+      const d = s.data, items = h.data.items, n = d.confirmedTxCount + d.pendingTxCount, last = items.find(x => x.blockTime);
+      const facts = [`Balance: ${coin(d.balanceSats)} BTC${big(d.pendingChangeSats) ? `, including ${coin(d.pendingChangeSats)} BTC pending` : ''}.`, `Received ${coin(d.totalReceivedSats)} BTC and sent ${coin(d.totalSentSats)} BTC in ${n.toLocaleString('en')} transaction${n === 1 ? '' : 's'}.`,
+        last ? `Latest confirmed activity: ${when(last.blockTime)}${last.netSats !== null ? `, a change of ${(big(last.netSats) > 0n ? '+' : '') + coin(last.netSats)} BTC` : ''}.` : 'No confirmed activity yet.'];
+      const maybe = [];
+      const yrs = last ? (Date.now() / 1000 - last.blockTime) / 31557600 : 0;
+      if (last && yrs >= 1) maybe.push(`No confirmed activity for about ${Math.floor(yrs)} year${Math.floor(yrs) === 1 ? '' : 's'}. The coins may be in long-term storage, or the keys may be lost. Nobody can tell which from the blockchain.`);
+      if (n >= 1000) maybe.push('A very busy address. Services such as exchanges often use addresses like this. Not certain.');
+      if (big(d.balanceSats) === 0n && n) maybe.push('The address is empty now. Wallets usually move change to new addresses, so this is normal.');
+      if (!maybe.length) maybe.push('The data fits more than one explanation, so none is given.');
+      parts.push(`Address ${cut(a, 8)}\n\nFacts\n${facts.map(f => '• ' + f).join('\n')}\n\nPossible explanations\n${maybe.map(f => '• ' + f).join('\n')}`);
+    } catch (e) { parts.push(`Address ${cut(a, 8)}: ${e.message}`); }
+  }
+  return parts.join('\n\n') + '\n\nNot known\n• Who controls these addresses. Krutez never guesses owners.\n• Whether coins sent to “other addresses” were a payment: change sent to a new address looks the same.' + (used.length ? '\n\nData fetched: ' + used.join(', ') + '. Built-in analysis, no AI.' : '');
+};
 
 // ---------- routing ----------
 function render() {
@@ -476,7 +538,8 @@ document.addEventListener('submit', async e => {
       if (window.KZ && KZ.findSeed(q)) { toast('That looks like a seed phrase. It was not sent. Never share it with anyone.'); break; }
       const chat = read('chat'); chat.push({ r: 'u', t: q, at: Date.now() }); write('chat', chat.slice(-30)); st.aiBusy = true; render();
       let answer;
-      try {
+      if (!st.ai || !st.ai.ready) answer = await builtIn(q);
+      else try {
         const r = await fetch('/api/agent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'evidence', question: q }), signal: AbortSignal.timeout(60000) });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) throw Error(j.error || 'The AI could not answer.');
@@ -488,7 +551,8 @@ document.addEventListener('submit', async e => {
     }
     case 'token': {
       const out = $('#token-out'); busy(btn, true, 'Checking…');
-      try { await api('token', { network: v.network, address: v.address.trim() }); } catch (er) { out.innerHTML = `<div class="note ${er.code === 'PROVIDER_NOT_CONFIGURED' ? '' : 'bad'} mt">${esc(er.message)}${er.code === 'PROVIDER_NOT_CONFIGURED' ? ' The lookup will work here once one is connected.' : ''}</div>`; }
+      try { const r = await api('token', { network: v.network, address: v.address.trim() }); out.innerHTML = tokenCard(r.data, r.meta); }
+      catch (er) { out.innerHTML = `<div class="note bad mt">${esc(er.message)}</div>`; }
       busy(btn, false); break;
     }
     case 'watch-add': {
