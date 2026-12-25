@@ -8,11 +8,13 @@ const USDT = '0xdAC17F958D2ee523a2206206994597C13D831ec7', MKR = '0x9f8F72aA9304
 const USDC_SOL = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', WALLET_SOL = 'vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg';
 const word = n => BigInt(n).toString(16).padStart(64, '0');
 const str = s => { const h = Buffer.from(s).toString('hex'); return '0x' + word(32) + word(s.length) + h.padEnd(Math.ceil(h.length / 64) * 64, '0'); };
+const ustr = s => { const h = Buffer.from(s).toString('hex'); return '0x' + word(32) + word(Buffer.byteLength(s)) + h.padEnd(Math.ceil(h.length / 64) * 64, '0'); };
 const b32 = s => '0x' + Buffer.from(s).toString('hex').padEnd(64, '0');
 
 t('abi string', T.abiString(str('Tether USD')) === 'Tether USD');
 t('bytes32 string', T.abiString(b32('MKR')) === 'MKR');
 t('empty string', T.abiString('0x') === null);
+t('hidden and reversing marks are removed from names', T.abiString(ustr('US\u202eDT\u200b')) === 'USDT' && T.abiString(ustr('Te\u2066ther\u00ad')) === 'Tether');
 t('units exact', T.units('1000000123', 6) === '1000.000123' && T.units('5', 0) === '5' && T.units('100', 2) === '1');
 
 const eth = { [USDT.toLowerCase()]: { code: '0x6080', name: str('Tether USD'), symbol: str('USDT'), dec: '0x' + word(6), sup: '0x' + word('96017829837514012') },

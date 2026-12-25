@@ -11,13 +11,36 @@ const env = process.env;
 const hasDb = () => Boolean((env.KV_REST_API_URL || env.UPSTASH_REDIS_REST_URL) && (env.KV_REST_API_TOKEN || env.UPSTASH_REDIS_REST_TOKEN));
 const hasAi = () => Boolean(env.GROQ_API_KEY || env.ANTHROPIC_API_KEY);
 
-// Requests per visitor per minute, counted on each server copy. Lookups are cached, so normal use stays far below this.
+// Requests per visitor per minute. With the database they are counted across every server copy, so the limit holds
+// however many copies are running. Without it, or if the database does not answer, each copy counts on its own.
+// Token lookups ask outside public nodes several times each, so they have a lower limit of their own.
+const crypto = require('crypto');
 const hits = new Map();
-const tooMany = (who, max = 90) => {
-  const now = Date.now(), m = Math.floor(now / 60000), k = who + ':' + m, n = (hits.get(k) || 0) + 1;
-  hits.set(k, n);
-  if (hits.size > 5000) for (const key of hits.keys()) if (!key.endsWith(':' + m)) hits.delete(key);
-  return n > max;
+const local = k => {
+  const m = Math.floor(Date.now() / 60000), key = k + ':' + m, n = (hits.get(key) || 0) + 1;
+  hits.set(key, n);
+  if (hits.size > 5000) for (const x of hits.keys()) if (!x.endsWith(':' + m)) hits.delete(x);
+  return n;
+};
+const shared = async k => {
+  const url = env.KV_REST_API_URL || env.UPSTASH_REDIS_REST_URL, token = env.KV_REST_API_TOKEN || env.UPSTASH_REDIS_REST_TOKEN;
+  const key = 'kz:b:' + crypto.createHash('sha256').update(token + k).digest('hex').slice(0, 32) + ':' + Math.floor(Date.now() / 60000);
+  const r = await fetch(url.replace(/\/$/, '') + '/pipeline', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify([['INCR', key], ['EXPIRE', key, 120, 'NX']]), signal: AbortSignal.timeout(3000) });
+  const j = await r.json();
+  if (!r.ok || !Array.isArray(j) || j[0].error) throw Error('database');
+  return Number(j[0].result);
+};
+const LIMITS = { all: 90, token: 20 };
+const tooMany = async (who, op) => {
+  const checks = [['all', who]];
+  if (op === 'token') checks.push(['token', who]);
+  for (const [name, id] of checks) {
+    const k = name + ':' + id;
+    let n;
+    if (hasDb()) { try { n = await shared(k); } catch { n = local(k); } } else n = local(k);
+    if (n > LIMITS[name]) return true;
+  }
+  return false;
 };
 
 const send = (res, status, body) => res.status(status).json(body);
@@ -73,7 +96,7 @@ module.exports = async (req, res) => {
     if (!Object.prototype.hasOwnProperty.call(ops, op)) return fail(res, 400, 'UNKNOWN_OP', 'Unknown request.');
     const net = one(q, 'network', 20).toLowerCase();
     if (op !== 'token' && net && net !== 'bitcoin') return fail(res, 400, 'UNSUPPORTED_NETWORK', 'Only Bitcoin is live. Ethereum and Solana are not connected yet.');
-    if (tooMany(ip(req))) return fail(res, 429, 'RATE_LIMITED', 'Too many requests. Wait a minute and try again.');
+    if (await tooMany(ip(req), op)) return fail(res, 429, 'RATE_LIMITED', 'Too many requests. Wait a minute and try again.');
     const r = await ops[op](q);
     return good(res, r, op === 'health' ? 15 : op === 'tx' ? 60 : 30);
   } catch (e) {

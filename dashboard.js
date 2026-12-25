@@ -33,7 +33,9 @@ const pill = (t, k = '') => `<span class="pill ${k}">${esc(t)}</span>`;
 const copyBtn = v => `<button type="button" class="alt copy" data-copy="${esc(v)}" aria-label="Copy ${esc(cut(v, 6))}">Copy</button>`;
 const txLink = id => `<button type="button" class="linkbtn mono" data-inspect-tx="${esc(id)}" title="Inspect ${esc(id)}">${esc(cut(id, 8))}</button>`;
 const addrLink = a => `<button type="button" class="linkbtn mono" data-inspect-addr="${esc(a)}" title="${esc(a)}">${esc(cut(a, 8))}</button>`;
-const ext = (url, t = 'Open in explorer ↗') => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`;
+// Only web links are made clickable, whatever the server sends.
+const safeUrl = u => /^https:\/\/[^\s"'<>]+$/.test(String(u || '')) ? String(u) : '';
+const ext = (url, t = 'Open in explorer ↗') => safeUrl(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>` : '';
 const busy = (el, on, text = 'Working…') => { if (!el) return; if (on) { el.dataset.t = el.innerHTML; el.disabled = true; el.innerHTML = `<span class="spin" aria-hidden="true"></span> ${esc(text)}`; } else { el.disabled = false; if (el.dataset.t) el.innerHTML = el.dataset.t; } };
 const meta = m => m ? `<p class="hint">Source: ${esc(m.source)}, fetched ${esc(new Date(m.fetchedAt).toLocaleTimeString('en'))}${m.cached ? ' (from cache)' : ''}</p>` : '';
 
@@ -219,7 +221,7 @@ const pages = {
         ${txs.length ? `<div class="tw"><table><thead><tr><th>Transaction</th><th>When</th><th class="num">Change to this address (BTC)</th><th>Status</th></tr></thead><tbody>${txs.map(t => `<tr><td>${txLink(t.txid)}</td><td>${t.blockTime ? esc(when(t.blockTime)) : 'Pending'}</td><td class="num">${t.netSats === null ? '<span class="muted" title="An input value was missing">Unknown</span>' : (big(t.netSats) > 0n ? '+' : '') + coin(t.netSats)}</td><td>${t.confirmed ? pill(t.confirmations + ' confirmations', 'good') : pill('Pending', 'warn')}</td></tr>`).join('')}</tbody></table></div>` : empty('No transactions yet.')}
         ${st.walletNext ? `<button type="button" class="alt mt" data-act="wallet-more">Load older transactions</button>` : ''}${meta(st.walletMeta)}</section>
         <section class="card"><h3>This address</h3><p class="mono wrap">${esc(w.address)} ${copyBtn(w.address)}</p>
-          <div class="row">${watched ? pill('In your watchlist', 'good') : `<button type="button" data-act="watch-this">☆ Add to watchlist</button>`}<a class="btn alt" href="${esc(w.explorer)}" target="_blank" rel="noopener noreferrer">Explorer ↗</a></div>
+          <div class="row">${watched ? pill('In your watchlist', 'good') : `<button type="button" data-act="watch-this">☆ Add to watchlist</button>`}${safeUrl(w.explorer) ? `<a class="btn alt" href="${esc(w.explorer)}" target="_blank" rel="noopener noreferrer">Explorer ↗</a>` : ''}</div>
           <form data-form="note" class="mt"><div class="field"><label for="n-text">Private note</label><textarea id="n-text" name="text" maxlength="280" placeholder="Only you can see this">${esc(note ? note.text : '')}</textarea><p class="hint">Saved ${acct.mode === 'cloud' ? 'to your account' : 'on this device'}. 280 characters at most.</p></div><div class="row"><button type="submit">Save note</button>${note ? '<button type="button" class="alt" data-act="note-del">Delete note</button>' : ''}</div></form>
           <p class="hint mt">Owner names are never guessed. A label you add is your own note, not a fact about the address.</p></section></div>`);
   },

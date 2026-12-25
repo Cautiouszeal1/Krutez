@@ -36,7 +36,8 @@ const rpc = async (nodes, method, params) => {
 
 // ---------- reading Ethereum contract answers ----------
 const hexToBig = h => { const s = String(h || '').replace(/^0x/, ''); return s ? BigInt('0x' + s) : null; };
-const utf8 = hex => { try { return Buffer.from(hex, 'hex').toString('utf8').replace(/\u0000+$/g, '').replace(/[\u0000-\u001f\u007f]/g, '').trim(); } catch { return ''; } };
+const utf8 = hex => { try { return Buffer.from(hex, 'hex').toString('utf8').replace(/\u0000+$/g, '').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb]/g, '').trim(); } catch { return ''; } };
+// Control characters and invisible marks are removed, so a token can't hide or reverse letters in its name.
 // name() and symbol() answer either an ABI string or, in some old tokens, a fixed 32-byte value.
 const abiString = h => {
   const s = String(h || '').replace(/^0x/, '');
