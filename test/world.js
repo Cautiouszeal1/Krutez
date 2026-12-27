@@ -38,7 +38,6 @@ const fx = {
   'https://api.coingecko.com/api/v3/companies/public_treasury/bitcoin': { total_holdings: 900000, companies: [{ name: 'Strategy', country: 'US', total_holdings: 671268 }, { name: 'Metaplanet', country: 'Japan', total_holdings: 35102 }, { name: 'MARA', country: 'United States', total_holdings: 53250 }, { name: 'Mystery', country: null, total_holdings: 10 }] },
   'https://api.coingecko.com/api/v3/derivatives/exchanges?order=open_interest_btc_desc&per_page=60': [{ name: 'Binance (Futures)', country: 'Cayman Islands', open_interest_btc: 280000 }, { name: 'CME', country: 'United States', open_interest_btc: '150000.5' }, { name: 'Bybit', country: 'British Virgin Islands', open_interest_btc: 90000 }],
   'https://api.coingecko.com/api/v3/exchanges?per_page=100': [{ name: 'Coinbase', country: 'United States', trade_volume_24h_btc: 20000 }, { name: 'Upbit', country: 'South Korea', trade_volume_24h_btc: 15000 }],
-  'https://btcnodes.io/api/v1/snapshots/latest/': { timestamp: 1798356194, nodes: { a: [70016, '/Satoshi/', 1, 1, 9, 'h', 'c', 'US', 0, 0], b: [70016, '/Satoshi/', 1, 1, 9, 'h', 'c', 'DE'], c: [70016, '/Satoshi/', 1, 1, 9, 'h', 'c', 'US'], d: [70016, '/Satoshi/', 1, 1, 9] } },
   'https://cdn.jsdelivr.net/npm/world-atlas@2/land-110m.json': { ...topo, objects: { land: { type: 'GeometryCollection', geometries: [{ type: 'Polygon', arcs: [[0]] }] } }, arcs: [[[0, 0], [18000, 0], [0, 8000], [-18000, 0], [0, -8000]]] }
 };
 for (const [, url] of [['', 'https://www.coindesk.com/arc/outboundfeeds/rss/']]) fx[url] = rss;
@@ -55,13 +54,13 @@ const call = query => new Promise(done => {
 
 (async () => {
   let r = await call({ op: 'world' });
-  t('world ok', r.s === 200 && r.j.ok && r.j.data.layers.length === 5, r.j);
+  t('world ok', r.s === 200 && r.j.ok && r.j.data.layers.length === 4, r.j);
   const L = Object.fromEntries(r.j.data.layers.map(l => [l.id, l]));
   t('companies per country', L.companies.items[0].code === 'US' && L.companies.items[0].value === 724518 && L.companies.items[0].top[0].name === 'Strategy', L.companies.items[0]);
   t('companies without a country are counted', L.companies.unplacedValue === 10);
   t('futures open interest by registered country', L.futures.items[0].country === 'Cayman Islands' && L.futures.items[1].value === 150000.5 && /registered/.test(L.futures.note));
   t('spot volume says trading, not net buying', L.spot.items[0].code === 'US' && /not net buying/.test(L.spot.note));
-  t('nodes by country, Tor counted separately', L.nodes.items[0].code === 'US' && L.nodes.items[0].value === 2 && /1 more run over Tor/.test(L.nodes.note), L.nodes);
+  t('no layer is shown without a real source', !L.nodes);
   t('adoption uses published ranks only', L.adoption.items[0].country === 'Brazil' && L.adoption.items[0].rank === 1 && L.adoption.items[2].country === 'Nigeria' && L.adoption.items.length === 14);
   t('world cached at the edge for 15 minutes', /s-maxage=900/.test(r.h['Cache-Control']));
   r = await call({ op: 'land' });
@@ -71,10 +70,10 @@ const call = query => new Promise(done => {
   t('news newest first', Date.parse(r.j.data.items[0].time) >= Date.parse(r.j.data.items[1].time));
   t('news reports which feeds worked', r.j.data.sources.find(s => s.name === 'CoinDesk').ok && !r.j.data.sources.find(s => s.name === 'Decrypt').ok);
   // One layer failing leaves the rest working.
-  W.setFetch(async url => { if (url.includes('btcnodes') || url.includes('derivatives')) return { ok: false, status: 500, json: async () => ({}) }; return { ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(fx[url])), text: async () => fx[url] }; });
+  W.setFetch(async url => { if (url.includes('derivatives')) return { ok: false, status: 500, json: async () => ({}) }; return { ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(fx[url])), text: async () => fx[url] }; });
   r = await call({ op: 'world' });
   const L2 = Object.fromEntries(r.j.data.layers.map(l => [l.id, l]));
-  t('a failed layer is marked, others still work', r.s === 200 && !L2.nodes.available && !L2.futures.available && L2.companies.available, r.j);
+  t('a failed layer is marked, others still work', r.s === 200 && !L2.futures.available && L2.companies.available, r.j);
   W.setFetch(async () => { throw new Error('offline'); });
   r = await call({ op: 'news' });
   t('news down gives a clear error', r.s === 504 || r.s === 502, r);

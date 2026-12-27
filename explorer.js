@@ -389,15 +389,15 @@
         requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = (L.unit === 'rank' ? (21 - it.rank) / 20 * 100 : it.value / top * 100).toFixed(1) + '%'; }));
         return li;
       }));
-      const tot = L.total ? ' Total: ' + fmtVal(L.total, L.unit) + (L.entities ? ' across ' + L.entities.toLocaleString('en-US') + (L.id === 'nodes' ? ' nodes' : L.id === 'companies' ? ' companies' : ' exchanges') : '') + '.' : '';
+      const tot = L.total ? ' Total: ' + fmtVal(L.total, L.unit) + (L.entities ? ' across ' + L.entities.toLocaleString('en-US') + (L.id === 'companies' ? ' companies' : ' exchanges') : '') + '.' : '';
       const miss = L.unplacedValue > 0 ? ' Not on the map (no country given): ' + fmtVal(L.unplacedValue, L.unit) + '.' : '';
       about.replaceChildren(L.note + tot + miss + ' ', h('b', null, 'Source: ' + L.source), L.asOf ? ' · ' + new Date(L.asOf).toLocaleDateString(undefined, { dateStyle: 'medium' }) : L.fetchedAt ? ' · updated ' + ago(Date.parse(L.fetchedAt) / 1000) : '');
       if (items[0]) pickRow(items[0]);
     };
-    const NAMES = { companies: 'Companies', futures: 'Futures', spot: 'Spot trading', nodes: 'Nodes', adoption: 'Everyday use' };
+    const NAMES = { companies: 'Companies', futures: 'Futures', spot: 'Spot trading', adoption: 'Everyday use' };
     layers.forEach(L => tabs.append(h('button', { type: 'button', role: 'tab', 'data-id': L.id, class: L.available ? '' : 'off', onclick: () => choose(L.id) }, NAMES[L.id] || L.title)));
     show(h('h1', null, 'Bitcoin around the world'),
-      h('p', { class: 'sub' }, 'Where Bitcoin is held, traded and run, from live public data. Drag the globe to turn it, or tap a country.'),
+      h('p', { class: 'sub' }, 'Where Bitcoin is held and traded, from live public data. Drag the globe to turn it, or tap a country.'),
       tabs,
       h('div', { class: 'world' }, h('div', { class: 'gwrap' }, canvas, info, lr.status === 'rejected' ? h('p', { class: 'sub' }, 'The map outline is not available right now, so only the countries are shown.') : null), h('div', null, list, about)));
     choose(layers.find(l => l.id === 'companies' && l.available) ? 'companies' : layers.find(l => l.available).id);

@@ -69,7 +69,8 @@ No secrets, tokens or personal data are recorded here.
 
 ## Globe and news (/explorer#/world, #/news)
 - api/_lib/world.js, ops world, land, news. Tests: test/world.js.
-- Layers and what they really measure: companies (CoinGecko public treasury, home country), futures open interest and spot volume (CoinGecko, exchange's registered country, not where traders live), nodes (btcnodes.io, IP country; Tor nodes have none), adoption (Chainalysis 2026 index, published ranks only). There is no public live source for "individuals buying by country", so none is shown.
+- Layers and what they really measure: companies (CoinGecko public treasury, home country), futures open interest and spot volume (CoinGecko, exchange's registered country, not where traders live) adoption (Chainalysis 2026 index, published ranks only). There is no public live source for "individuals buying by country", so none is shown.
 - A layer that fails is marked unavailable; the others still show. Values without a known country are reported, not dropped.
 - Land: Natural Earth 1:110m via world-atlas on jsDelivr, turned into evenly spaced dots on the server and cached for a week.
 - News: headlines, source and time only from CoinDesk, Cointelegraph, Bitcoin Magazine, Decrypt and The Block RSS. Links must be https on the publisher's own domain; titles are text only.
+- A node layer was tried and removed: the btcnodes.io snapshot no longer includes country, so it could not be filled honestly.

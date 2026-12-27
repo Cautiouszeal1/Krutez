@@ -5,7 +5,6 @@
 // - futures:   open interest in BTC on derivatives exchanges, placed at the country where the exchange is registered.
 //              That is not where its customers live.
 // - spot:      24-hour spot trading volume in BTC, placed at the exchange's registered country. Same caveat.
-// - nodes:     reachable Bitcoin nodes by the country of their IP address (btcnodes.io snapshot). Tor nodes have no country.
 // - adoption:  Chainalysis Global Crypto Adoption Index 2026 (published 23 September 2026), a yearly ranking of
 //              everyday crypto use. Only ranks Chainalysis published are listed; nothing is estimated.
 const { Problem } = require('./btc.js');
@@ -89,18 +88,8 @@ const layerExchanges = async kind => {
   const rows = j.map(x => ({ name: text(x.name, 60), country: text(x.country, 60), value: num(fut ? x.open_interest_btc : x.trade_volume_24h_btc) || 0 }));
   const g = byCountry(rows);
   return fut
-    ? { id: 'futures', title: 'Bitcoin futures open interest', unit: 'BTC', source: 'CoinGecko derivatives exchanges', note: 'Open futures and perpetual positions on each exchange, in BTC, placed at the country where the exchange is registered. That is not where its traders live. Covers all contracts on the exchange, measured in BTC.', total: rows.reduce((s, r) => s + r.value, 0), entities: rows.filter(r => r.value > 0).length, ...g }
-    : { id: 'spot', title: 'Spot trading volume, 24 hours', unit: 'BTC', source: 'CoinGecko exchanges', note: 'Spot buying and selling on each exchange in the last 24 hours, in BTC, placed at the country where the exchange is registered. Every trade has a buyer and a seller, so this is trading, not net buying.', total: rows.reduce((s, r) => s + r.value, 0), entities: rows.filter(r => r.value > 0).length, ...g };
-};
-const layerNodes = async () => {
-  const j = await pull('https://btcnodes.io/api/v1/snapshots/latest/', 'json', 15000);
-  const nodes = j && typeof j.nodes === 'object' ? Object.values(j.nodes) : null;
-  if (!nodes) throw new Problem(502, 'PROVIDER_ERROR', 'The node list could not be read.');
-  const counts = new Map(); let noCountry = 0;
-  for (const v of nodes) { const cc = Array.isArray(v) && typeof v[7] === 'string' && /^[A-Z]{2}$/.test(v[7]) ? v[7] : null; if (cc) counts.set(cc, (counts.get(cc) || 0) + 1); else noCountry++; }
-  if (!counts.size) throw new Problem(502, 'PROVIDER_ERROR', 'The node list had no countries.');
-  const g = byCountry([...counts].map(([country, value]) => ({ country, value })));
-  return { id: 'nodes', title: 'Bitcoin nodes', unit: 'nodes', source: 'btcnodes.io snapshot', note: 'Reachable computers running Bitcoin, by the country of their internet address. ' + noCountry.toLocaleString('en-US') + ' more run over Tor or another private network and have no country.', total: nodes.length, entities: nodes.length, asOf: Number.isInteger(j.timestamp) ? new Date(j.timestamp * 1000).toISOString() : null, ...g };
+    ? { id: 'futures', title: 'Bitcoin futures open interest', unit: 'BTC', source: 'CoinGecko derivatives exchanges', note: 'Open futures and perpetual positions on each exchange, in BTC, placed at the country where the exchange is registered, as CoinGecko lists it. That is not where its traders live. Covers all contracts on the exchange, measured in BTC.', total: rows.reduce((s, r) => s + r.value, 0), entities: rows.filter(r => r.value > 0).length, ...g }
+    : { id: 'spot', title: 'Spot trading volume, 24 hours', unit: 'BTC', source: 'CoinGecko exchanges', note: 'Spot buying and selling on each exchange in the last 24 hours, in BTC, placed at the country where the exchange is registered, as CoinGecko lists it. Every trade has a buyer and a seller, so this is trading, not net buying.', total: rows.reduce((s, r) => s + r.value, 0), entities: rows.filter(r => r.value > 0).length, ...g };
 };
 // Published ranks only. Source: Chainalysis 2026 Geography of Cryptocurrency Report, 23 September 2026.
 const ADOPTION = [['Brazil', 1], ['United States', 2], ['Nigeria', 3], ['Japan', 4], ['South Korea', 5], ['India', 6], ['Ukraine', 7], ['Thailand', 8], ['South Africa', 9], ['Canada', 10], ['Mexico', 11], ['China', 12], ['Germany', 13], ['Türkiye', 20]];
@@ -111,13 +100,13 @@ const layerAdoption = () => {
 
 const world = async () => {
   const r = await cached('world', 15 * 60000, async () => {
-    const tries = await Promise.allSettled([layerCompanies(), layerExchanges('futures'), layerExchanges('spot'), layerNodes()]);
-    const layers = tries.map((t, i) => t.status === 'fulfilled' ? { ...t.value, available: true, fetchedAt: new Date().toISOString() } : { id: ['companies', 'futures', 'spot', 'nodes'][i], available: false, message: 'Not available right now. Try again later.' });
+    const tries = await Promise.allSettled([layerCompanies(), layerExchanges('futures'), layerExchanges('spot')]);
+    const layers = tries.map((t, i) => t.status === 'fulfilled' ? { ...t.value, available: true, fetchedAt: new Date().toISOString() } : { id: ['companies', 'futures', 'spot'][i], available: false, message: 'Not available right now. Try again later.' });
     layers.push({ ...layerAdoption(), available: true });
-    if (!layers.slice(0, 4).some(l => l.available)) throw new Problem(502, 'PROVIDER_ERROR', 'World data is not available right now.');
+    if (!layers.slice(0, 3).some(l => l.available)) throw new Problem(502, 'PROVIDER_ERROR', 'World data is not available right now.');
     return { layers };
   });
-  return { data: r.value, source: 'CoinGecko + btcnodes.io + Chainalysis', cached: r.cached };
+  return { data: r.value, source: 'CoinGecko + Chainalysis', cached: r.cached };
 };
 
 // ---------- the globe's land ----------
