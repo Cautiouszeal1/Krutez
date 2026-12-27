@@ -74,3 +74,10 @@ No secrets, tokens or personal data are recorded here.
 - Land: Natural Earth 1:110m via world-atlas on jsDelivr, turned into evenly spaced dots on the server and cached for a week.
 - News: headlines, source and time only from CoinDesk, Cointelegraph, Bitcoin Magazine, Decrypt and The Block RSS. Links must be https on the publisher's own domain; titles are text only.
 - A node layer was tried and removed: the btcnodes.io snapshot no longer includes country, so it could not be filled honestly.
+
+## Home page live data through /api/btc
+- The home page no longer reads mempool.space from each visitor's browser for the feed and figures. It uses /api/btc ops network, price, blocks, whales and mempool. Each is fetched once by the server, cached in memory and at Vercel's edge (stale-while-revalidate of 2 to 5 minutes), so visitors get an answer at once.
+- Before: up to about 90 requests per visitor in a row (three full block lists of several MB, then each large transfer and its coin age one by one with pauses). After: five small requests in parallel.
+- Large transfers: the amount is what left the sender (outputs minus change back to an address that paid in), for the 12 largest per refresh read in full; the rest show "Up to" their total output. Coin age is the age of the largest coin spent, from the block that created it.
+- The block height is checked against blockstream.info on the server, and the price against two sources (mempool.space and Coinbase), with the spread shown.
+- Wallet and transaction lookups typed by the visitor still go to the public providers directly.

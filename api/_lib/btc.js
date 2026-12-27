@@ -148,14 +148,16 @@ const addressTxs = async (a, after) => {
 
 const network = async () => {
   const r = await cached('network', 30000, async () => {
-    const [h, f, d, m] = await Promise.allSettled([get('/blocks/tip/height'), get('/v1/fees/recommended'), get('/v1/difficulty-adjustment'), get('/mempool')]);
+    const [h, f, d, m, h2] = await Promise.allSettled([get('/blocks/tip/height'), get('/v1/fees/recommended'), get('/v1/difficulty-adjustment'), get('/mempool'), grab(BACKUP + '/blocks/tip/height', 5000)]);
     const v = x => x.status === 'fulfilled' ? x.value.data : null;
     if (!v(h)) throw new Problem(502, 'PROVIDER_ERROR', 'Network status is not available right now.');
     const fee = v(f), diff = v(d), pool = v(m);
     return {
       height: Number(v(h)), fees: fee ? { fastest: fee.fastestFee, halfHour: fee.halfHourFee, hour: fee.hourFee, economy: fee.economyFee, unit: 'sat/vB' } : null,
       difficulty: diff ? { estimatedChangePercent: diff.difficultyChange, remainingBlocks: diff.remainingBlocks, estimatedRetargetDate: diff.estimatedRetargetDate ? new Date(diff.estimatedRetargetDate).toISOString() : null, previousChangePercent: diff.previousRetarget } : null,
-      mempool: pool ? { count: pool.count, vsize: pool.vsize } : null
+      mempool: pool ? { count: pool.count, vsize: pool.vsize } : null,
+      // The same height from a second, independent provider. Within one block means they agree.
+      check: h2.status === 'fulfilled' && Number.isInteger(Number(h2.value)) ? { source: 'blockstream.info', height: Number(h2.value), agrees: Math.abs(Number(h2.value) - Number(v(h))) <= 1 } : null
     };
   });
   return { data: r.value, source: 'mempool.space', cached: r.cached };
@@ -176,7 +178,7 @@ const price = async () => {
 
 // Large transactions in the newest blocks. The block list gives each transaction's total output once.
 // The largest ones are then read in full, to show the largest single output and the change that went back.
-const whales = async ({ minSats, blocks = 1, detail = 12 }) => {
+const whales = async ({ minSats, blocks = 1, detail = 12, limit = 60 }) => {
   const n = Math.max(1, Math.min(3, blocks | 0));
   const r = await cached('whales:' + n, 90000, async () => {
     const list = (await get('/blocks')).data.slice(0, n), store = new Map();
@@ -193,15 +195,21 @@ const whales = async ({ minSats, blocks = 1, detail = 12 }) => {
   });
   const min = BigInt(minSats);
   const big = r.value.rows.filter(t => BigInt(t.totalOutSats) >= min).sort((a, b) => (BigInt(b.totalOutSats) > BigInt(a.totalOutSats) ? 1 : -1));
-  const top = big.slice(0, 60);
+  const top = big.slice(0, Math.max(1, Math.min(300, limit | 0)));
   const tip = await tipHeight().catch(() => 0);
   const details = await Promise.all(top.slice(0, detail).map(t => tx(t.txid).then(x => x.data).catch(() => null)));
+  // How long the largest coin spent was asleep: from the block that created it to this transaction's block.
+  const ages = await Promise.all(details.map(d => {
+    if (!d || d.coinbase || !d.blockTime) return null;
+    const big = d.inputs.filter(i => i.txid && i.valueSats !== null).sort((a, b) => (BigInt(b.valueSats) > BigInt(a.valueSats) ? 1 : -1))[0];
+    return big ? tx(big.txid).then(p => p.data.blockTime ? Math.max(0, d.blockTime - p.data.blockTime) : null).catch(() => null) : null;
+  }));
   const items = top.map((t, i) => {
     const d = details[i];
     return d ? {
       txid: t.txid, confirmed: true, blockHeight: t.blockHeight, blockTime: t.blockTime, confirmations: tip && t.blockHeight ? tip - t.blockHeight + 1 : null,
       totalOutSats: d.totalOutSats, largestOutputSats: d.largestOutputSats, returnedToSenderSats: d.returnedToSenderSats, sentToOthersSats: d.sentToOthersSats,
-      feeSats: d.feeSats, inputCount: d.inputCount, outputCount: d.outputCount, detailed: true
+      feeSats: d.feeSats, inputCount: d.inputCount, outputCount: d.outputCount, largestInputAgeSec: ages[i], detailed: true
     } : { txid: t.txid, confirmed: true, blockHeight: t.blockHeight, blockTime: t.blockTime, confirmations: tip && t.blockHeight ? tip - t.blockHeight + 1 : null, totalOutSats: t.totalOutSats, feeSats: t.feeSats, detailed: false };
   });
   return { data: { items, matched: big.length, blocks: r.value.blocks, complete: r.value.full }, source: 'mempool.space', cached: r.cached };

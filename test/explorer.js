@@ -25,7 +25,11 @@ const fx = {
   '/mempool': { count: 4200, vsize: 2100000, total_fee: 9000000, fee_histogram: [] },
   '/v1/fees/mempool-blocks': [{ blockSize: 1500000, blockVSize: 997000.75, nTx: 3000, totalFees: 4000000, medianFee: 4.2, feeRange: [2, 3, 4, 90] }],
   '/mempool/recent': [{ txid: h(3), fee: 1410, vsize: 141, value: 50000 }, { txid: 'bad' }],
-  '/v1/fees/recommended': { fastestFee: 6, halfHourFee: 4, hourFee: 3, economyFee: 2, minimumFee: 1 }
+  '/v1/fees/recommended': { fastestFee: 6, halfHourFee: 4, hourFee: 3, economyFee: 2, minimumFee: 1 },
+  '/v1/difficulty-adjustment': { difficultyChange: -1.2, remainingBlocks: 800, estimatedRetargetDate: 1798900000000, previousRetarget: 2 },
+  '/blocks': [{ id: h(55), height: 5, timestamp: 1265566505, tx_count: 2 }],
+  ['/v1/block/' + h(55) + '/summary']: [{ txid: h(60), value: 625000000 }, { txid: h(8), value: 250000000, fee: 1000, vsize: 141 }],
+  ['/tx/' + h(8)]: { txid: h(8), vin: [{ txid: h(1), vout: 0, prevout: { scriptpubkey_address: X, value: 250001000 }, is_coinbase: false }], vout: [{ scriptpubkey_address: Y, scriptpubkey_type: 'p2pkh', value: 50000000 }, { scriptpubkey_address: X, scriptpubkey_type: 'v0_p2wpkh', value: 200000000 }], weight: 564, status: { confirmed: true, block_height: 5, block_time: 1265566505 } }
 };
 let calls = 0;
 B.setFetch(async url => {
@@ -84,6 +88,15 @@ const call = query => new Promise(done => {
   t('search unknown', r.s === 400 && r.j.error.code === 'UNRECOGNISED');
   r = await call({ op: 'search', q: h(77) });
   t('search unknown id is 404', r.s === 404);
+  r = await call({ op: 'network' });
+  t('network height checked against a second provider', r.s === 200 && r.j.data.check && r.j.data.check.agrees === true && r.j.data.check.source === 'blockstream.info', r.j);
+  r = await call({ op: 'whales', minBtc: '1', blocks: '1' });
+  const w = r.j.data && r.j.data.items[0];
+  t('whale moved amount leaves out change', r.s === 200 && w && w.txid === h(8) && w.sentToOthersSats === '50000000' && w.returnedToSenderSats === '200000000', r.j);
+  t('whale coin age from the block that created the coin', w && w.largestInputAgeSec === 1265566505 - 1231006505, w);
+  t('whales are cached at the edge with a long stale window', /s-maxage=30, stale-while-revalidate=300/.test(r.h['Cache-Control']), r.h);
+  r = await call({ op: 'whales', minBtc: '1', limit: '999' });
+  t('whale limit is checked', r.s === 400 && r.j.error.code === 'INVALID_LIMIT');
   console.log(`explorer: ${ok} passed, ${bad} failed`);
   process.exit(bad ? 1 : 0);
 })();

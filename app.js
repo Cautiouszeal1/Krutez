@@ -21,7 +21,7 @@ const tidy=(()=>{const S=(v,n)=>typeof v==='string'?v.slice(0,n):'',N=(v,lo,hi,d
  notes:v=>R(v,50,x=>ok(/^[A-Za-z0-9]{25,90}$/,x.a)&&S(x.text,280)?{a:x.a,text:S(x.text,280),t:N(x.t,0,1e14)}:null),
  chat:v=>R(v,30,m=>(m.r==='u'||m.r==='a')&&S(m.t,2000)?{r:m.r,t:S(m.t,2000),at:N(m.at,0,1e14)}:null)}})();
 alerts=tidy.alerts(alerts);watch=tidy.watch(watch);book=tidy.book(book);{const h=Array.isArray(agents)?agents:[];agents=tidy.agents(h).map(a=>({...a,hook:tidy.hook(h.find(x=>x?.id===a.id)?.hook)}))}
-const known=new Map(),last={},held={},met={},spent={},done=new Set(),queue=[];let ids=new Set();
+const known=new Map(),last={},held={},met={},spent={};let ids=new Set();
 
 /* menu */
 const menu=o=>{$('panel').hidden=!o;$('menu').setAttribute('aria-expanded',o);$('menu').querySelector('span').textContent=o?'Close':'Menu'};
@@ -38,35 +38,35 @@ const draw=()=>{const s=$('plot'),W=s.clientWidth,H=340,L=64,now=Date.now(),min=
  else o+=`<text x="${(W+L)/2}" y="${H/2-8}" text-anchor="middle">${txs.length?'No transfers this size yet':'Reading the latest blocks…'}</text>`;s.innerHTML=o};
 const list=()=>{const min=+$('min').value,a=txs.filter(t=>t.btc>=min).sort((p,q)=>q.t-p.t||q.btc-p.btc).slice(0,10);
  $('feed').innerHTML=a.map(t=>`<li class="${t.btc>=500?'w':''}"><b>${t.raw?'Up to ':''}${fmt(t.btc)} BTC</b><span><button class="id" data-x="${esc(t.id)}" title="Open in explorer">${esc(t.id.slice(0,12))}…</button>${price?' '+cash(t.btc*price):''}${t.age>365*DAY?`, unmoved for ${span(t.age)}`:''}</span><small>${t.conf?'Confirmed':'Pending'}, ${ago(t.t)}</small></li>`).join('')||'<li style="display:block">Waiting for a transfer this size. Try a lower amount.</li>';draw()};
-const add=(t,quiet)=>{const k=known.get(t.id);if(k){if(t.conf)k.conf=1;return}known.set(t.id,t);if(t.btc<1)return;if(ids.has(t.id)){const e=txs.find(x=>x.id===t.id);if(e&&t.conf)e.conf=1;return}txs.push(t);ids.add(t.id);if(txs.length>4000){txs=txs.sort((a,b)=>a.t-b.t).slice(-3000);ids=new Set(txs.map(x=>x.id))}if(known.size>60000)for(const i of known.keys()){known.delete(i);if(known.size<40000)break}
+const add=(t,quiet)=>{const k=known.get(t.id);if(k){if(t.conf)k.conf=1;if(k.raw&&!t.raw){k.btc=t.btc;k.raw=0;k.t=t.t;if(t.age)k.age=t.age}return}known.set(t.id,t);if(t.btc<1)return;if(ids.has(t.id)){const e=txs.find(x=>x.id===t.id);if(e&&t.conf)e.conf=1;return}txs.push(t);ids.add(t.id);if(txs.length>4000){txs=txs.sort((a,b)=>a.t-b.t).slice(-3000);ids=new Set(txs.map(x=>x.id))}if(known.size>60000)for(const i of known.keys()){known.delete(i);if(known.size<40000)break}
  if(!quiet)agents.forEach(a=>{if(!a.on||t.btc<a.btc)return;if(a.type==='size')fire(a,`${t.raw?'Up to ':''}${fmt(t.btc)} BTC moved${usd(t.btc)}`,t.id);if(a.type==='wake'&&t.age>=a.years*365.25*DAY)fire(a,`${fmt(t.btc)} BTC moved after ${span(t.age)} asleep`,t.id)})};
 /* what really moved: outputs minus anything sent back to an address that paid in */
 const moved=t=>{const own=new Set(t.vin.map(v=>v.prevout?.scriptpubkey_address).filter(Boolean));let all=0,back=0;t.vout.forEach(o=>{all+=o.value;if(own.has(o.scriptpubkey_address))back+=o.value});return{all:all/1e8,back:back/1e8,net:(all-back)/1e8,own}};
-const coinAge=async(t,at)=>{const v=t.vin.filter(v=>v.prevout).sort((a,b)=>b.prevout.value-a.prevout.value)[0];if(!v)return 0;const p=await get('/tx/'+v.txid);return p.status?.block_time?Math.max(0,at-p.status.block_time*1000):0};
-const worker=async()=>{for(;;){const j=queue.shift();if(!j){await wait(700);continue}if(known.has(j.id)){add(j);continue}
- try{const t=await get('/tx/'+j.id),m=moved(t);j.btc=m.net;j.raw=0;if(m.net>=100)j.age=await coinAge(t,j.t).catch(()=>0);add(j,j.quiet)}catch(x){j.raw=1;add(j,j.quiet);if(x.http===429)await wait(30000)}list();await wait(350)}};
-const take=(j,quiet)=>{if(known.has(j.id)){add(j);return}if(j.btc<100){j.raw=1;return add(j,quiet)}if(queue.some(q=>q.id===j.id)){if(j.conf)queue.find(q=>q.id===j.id).conf=1;return}j.quiet=quiet;queue.push(j)};
-const poll=async first=>{(await get('/mempool/recent')).forEach(t=>take({id:t.txid,t:Date.now(),btc:t.value/1e8},first))};
+/* Live data comes from the Krutez server (/api/btc), which reads the blockchain once, caches it and serves everyone the same answer.
+   Large transfers use exact satoshi accounting: change that goes back to the sender is left out. Where a transaction has not been
+   read in full, its total output is shown as "Up to", never as a firm amount. */
+const kz=async(op,q={})=>{let r;try{r=await fetch('/api/btc?'+new URLSearchParams({op,...q}),{signal:AbortSignal.timeout(15000)})}catch{throw Error('The live feed did not answer.')}const j=await r.json().catch(()=>null);if(!j||!j.ok)throw Object.assign(Error(j?.error?.message||'The live feed is unavailable.'),{http:r.status});return j.data};
+const poll=async first=>{const m=await kz('mempool');(m.recent||[]).forEach(t=>{if(t.valueSats)add({id:t.txid,t:Date.now(),btc:Number(t.valueSats)/1e8,raw:1},first)})};
 /* every transaction in a block; falls back to a partial read */
-const readBlock=async b=>{try{const l=await get(`/v1/block/${b.id}/summary`);if(Array.isArray(l)&&l.length>=b.tx_count)return{full:1,l:l.slice(1).map(t=>({id:t.txid,btc:t.value/1e8}))}}catch{}
- const l=[];for(let i=0;i<250&&i<b.tx_count;i+=25)(await get(`/block/${b.id}/txs/${i}`)).forEach(t=>{if(!t.vin[0]?.is_coinbase)l.push({id:t.txid,btc:t.vout.reduce((s,v)=>s+v.value,0)/1e8})});return{full:l.length>=b.tx_count-1,l}};
-const blocks=async first=>{const all=await get('/blocks');tip=all[0].height;showBlocks(all);const todo=all.filter(b=>!done.has(b.id)).slice(0,first?3:15).reverse();if(first)all.slice(3).forEach(b=>done.add(b.id));
- for(const b of todo){const r=await readBlock(b);done.add(b.id);let n=0;r.l.sort((p,q)=>q.btc-p.btc).forEach(t=>{const j={id:t.id,btc:t.btc,t:b.timestamp*1000,conf:1};if(first&&t.btc>=100&&++n>15&&!known.has(t.id)){j.raw=1;add(j,1)}else take(j,first)});blk=`Block ${b.height.toLocaleString('en')} read ${r.full?'in full':'in part'}`;state();list()}};
+const blocks=async first=>{const [b,w]=await Promise.all([kz('blocks'),kz('whales',{minBtc:'1',blocks:'3',limit:'300'})]);if(b.items[0]){tip=b.items[0].height;showBlocks(b.items)}
+ w.items.forEach(t=>add({id:t.txid,btc:Number(t.detailed?t.sentToOthersSats:t.totalOutSats)/1e8,raw:t.detailed?0:1,t:t.blockTime*1000,conf:1,age:t.largestInputAgeSec?t.largestInputAgeSec*1000:0},first));
+ blk=`Newest ${w.blocks.length} blocks read ${w.complete?'in full':'in part'}`;state();list()};
 let trouble=false;const state=()=>$('state').textContent=paused?'Paused':trouble?'Connection interrupted. Retrying…':'Live'+(blk?'. '+blk:' from the Bitcoin network');
 const loop=(f,ms)=>setTimeout(async()=>{if(!paused)try{await f();trouble=false;state();list()}catch{trouble=true;state()}loop(f,ms)},ms);
 
 /* market */
 const fig=(i,v,n)=>{$(i).querySelector('b').textContent=v;$(i).querySelector('span').textContent=n};
-const showBlocks=a=>{fig('m-block',a[0].height.toLocaleString('en'),'Mined '+ago(a[0].timestamp*1000));const left=1050000-a[0].height;if(left>0)fig('m-halv',int(left)+' blocks','Around '+new Date(Date.now()+left*6e5).toLocaleDateString('en',{month:'long',year:'numeric'}));
- $('blocks').innerHTML=a.slice(0,6).map(b=>`<div><b>${int(b.height)}</b>${int(b.tx_count)} transactions<br>${(b.size/1e6).toFixed(2)} MB, ${ago(b.timestamp*1000)}</div>`).join('')};
-const market=async()=>{const [p,q,f,m,d,h]=await Promise.allSettled([get('/v1/prices'),grab('https://api.coinbase.com/v2/prices/BTC-USD/spot'),get('/v1/fees/recommended'),get('/mempool'),get('/v1/difficulty-adjustment'),grab(ALT+'/blocks/tip/height')]),v=x=>x.status==='fulfilled'?x.value:null;
- const a=+v(p)?.USD||0,b=+v(q)?.data?.amount||0;if(a||b){price=a&&b?(a+b)/2:a||b;if(cur==='USD')rate=1;else try{const c=+(await grab('https://api.coinbase.com/v2/prices/BTC-'+cur+'/spot')).data.amount;rate=c>0?c/price:1}catch{rate=1}const g=a&&b?Math.abs(a-b)/price*100:0;fig('m-price',cash(price),a&&b?(g>1?`Two sources differ by ${g.toFixed(1)}%. Treat with care`:`Two sources agree within ${Math.max(.01,g).toFixed(2)}%`):'From one source')}
- if(v(f)){fee=v(f).fastestFee;fig('m-fee',fee+' sat/vB',price?`About ${small(fee*140/1e8*price)} for a simple payment`:'For a simple payment, multiply by 140')}
- if(v(m))fig('m-wait',v(m).count.toLocaleString('en'),'Transactions not yet in a block');
- if(v(d)){const c=v(d).difficultyChange;fig('m-diff',(c>0?'+':'')+c.toFixed(1)+'%','Estimated, in '+int(v(d).remainingBlocks)+' blocks')}
- const hh=+v(h);if(hh&&tip)$('check').textContent=Math.abs(hh-tip)<2?'Block height checked against a second source: both agree.':`A second source is at block ${hh.toLocaleString('en')}, so one of them is behind.`;
+const showBlocks=a=>{fig('m-block',a[0].height.toLocaleString('en'),'Mined '+ago(a[0].time*1000)+(a[0].miner?' by '+a[0].miner:''));const left=1050000-a[0].height;if(left>0)fig('m-halv',int(left)+' blocks','Around '+new Date(Date.now()+left*6e5).toLocaleDateString('en',{month:'long',year:'numeric'}));
+ $('blocks').innerHTML=a.slice(0,6).map(b=>`<div><b><a href="/explorer#/block/${+b.height}">${int(b.height)}</a></b>${int(b.txCount)} transactions<br>${(b.size/1e6).toFixed(2)} MB, ${ago(b.time*1000)}</div>`).join('')};
+const market=async()=>{const [n,p]=await Promise.allSettled([kz('network'),kz('price')]),N=n.status==='fulfilled'?n.value:null,P=p.status==='fulfilled'?p.value:null;
+ if(P&&P.usd>0){price=P.usd;if(cur==='USD')rate=1;else try{const c=+(await grab('https://api.coinbase.com/v2/prices/BTC-'+cur+'/spot')).data.amount;rate=c>0?c/price:1}catch{rate=1}const g=P.spreadPercent;fig('m-price',cash(price),P.sources.length===2?(g>1?`Two sources differ by ${g.toFixed(1)}%. Treat with care`:`${P.sources.map(x=>x.source).join(' and ')} agree within ${Math.max(.01,g).toFixed(2)}%`):'From one source: '+P.sources[0].source)}
+ if(N&&N.fees){fee=N.fees.fastest;fig('m-fee',fee+' sat/vB',price?`About ${small(fee*141/1e8*price)} for a simple payment (141 vB)`:'For a simple payment, multiply by 141')}
+ if(N&&N.mempool)fig('m-wait',N.mempool.count.toLocaleString('en'),'Transactions not yet in a block');
+ if(N&&N.difficulty&&Number.isFinite(N.difficulty.estimatedChangePercent)){const c=N.difficulty.estimatedChangePercent;fig('m-diff',(c>0?'+':'')+c.toFixed(1)+'%','Estimated, in '+int(N.difficulty.remainingBlocks)+' blocks')}
+ if(N&&N.height&&!tip){tip=N.height;const left=1050000-tip;if(left>0)fig('m-halv',int(left)+' blocks','Around '+new Date(Date.now()+left*6e5).toLocaleDateString('en',{month:'long',year:'numeric'}))}
+ if(N&&N.check)$('check').textContent=N.check.agrees?`Block height checked against a second source (${N.check.source}): both agree.`:`${N.check.source} is at block ${N.check.height.toLocaleString('en')}, so one of the two sources is behind.`;
  agents.forEach(a=>{if(!a.on)return;const is=a.type==='above'?price&&price>=a.btc:a.type==='below'?price&&price<=a.btc:a.type==='fee'?fee!=null&&fee<=a.btc:null;if(is===null)return;if(is&&!met[a.id])fire(a,a.type==='fee'?`Next-block fee is ${fee} sat/vB`:`Bitcoin is at $${int(price)}`);met[a.id]=!!is});
- if(!p.value&&!f.value&&!m.value)throw 0};
+ if(!N&&!P)throw 0};
 
 /* agents */
 let tt;const toast=s=>{$('toast').textContent=s;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,5000)};
@@ -352,8 +352,8 @@ quiet(()=>{showMine();setPrefs(load('krutez-prefs',{}))});
 boot();
 
 /* start */
-const start=async()=>{for(;;){try{await poll(1);break}catch{$('state').textContent='The live feed is unavailable right now. Retrying…';$('feed').innerHTML='<li style="display:block">No data to show. Krutez never fills gaps with made-up numbers.</li>';await wait(15000)}}
- state();list();worker();market().then(()=>{list();showWatch()}).catch(()=>{});await blocks(1).catch(()=>{});if(tip)market().catch(()=>{});wallets();if(watch.length)refresh();loop(()=>poll(),8000);loop(()=>blocks(),30000);loop(wallets,60000);loop(market,60000)};
+const start=async()=>{for(;;){const r=await Promise.allSettled([poll(1),market(),blocks(1)]);if(r.some(x=>x.status==='fulfilled'))break;$('state').textContent='The live feed is unavailable right now. Retrying…';$('feed').innerHTML='<li style="display:block">No data to show. Krutez never fills gaps with made-up numbers.</li>';await wait(15000)}
+ state();list();showWatch();wallets();if(watch.length)refresh();loop(()=>poll(),15000);loop(()=>blocks(),30000);loop(wallets,60000);loop(market,60000)};
 $('min').onchange=()=>put({min:+$('min').value});$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause';state()};
 
 /* token: share, cliff months, vesting months */
