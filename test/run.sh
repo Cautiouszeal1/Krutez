@@ -8,6 +8,8 @@ if grep -nE '<script>|<[^>]+ on[a-z]+="' ../*.html; then echo "Inline code found
 node btc.js
 node analyst.js
 node tokens.js
+node explorer.js
+node verify.js
 node btclimit.js
 node rules.js
 node signatures.js

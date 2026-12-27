@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="ga.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Krutez Bitcoin explorer</title>
+<link rel="canonical" href="https://www.krutez.com/explorer">
+<meta name="description" content="Krutez Bitcoin explorer: blocks, transactions, addresses and the mempool, with exact accounting, coin following and checks that run in your own browser.">
+<meta property="og:title" content="Krutez Bitcoin explorer">
+<meta property="og:description" content="Search any Bitcoin block, transaction or address. Follow the coins, and verify the proof of work yourself.">
+<meta property="og:image" content="https://www.krutez.com/preview.png">
+<meta property="og:url" content="https://www.krutez.com/explorer">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2a2927">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="explorer.css">
+<script src="theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <a class="brand" href="/" aria-label="Krutez home page"><img src="mark.png" alt="" width="32" height="32"><span>KRUTEZ<small>Explorer</small></span></a>
+  <nav aria-label="Explorer">
+    <a href="#/">Overview</a><a href="#/mempool">Mempool</a><a href="#/tools">Tools</a><a href="/dashboard">Dashboard</a>
+  </nav>
+  <div class="units" role="group" aria-label="Show amounts in">
+    <button type="button" data-unit="btc">BTC</button><button type="button" data-unit="sats">sats</button><button type="button" data-unit="usd">USD</button>
+  </div>
+</header>
+<form class="search" id="search" role="search">
+  <label class="sr" for="q">Search Bitcoin</label>
+  <input id="q" name="q" placeholder="Search a transaction, block, height or address" autocomplete="off" spellcheck="false" autocapitalize="off">
+  <button>Search</button>
+</form>
+<div class="tick" id="tick" aria-live="polite"></div>
+<main id="main" tabindex="-1">
+  <p class="loading">Loading live Bitcoin data…</p>
+</main>
+<footer class="foot">
+  <p>Data from public Bitcoin nodes run by mempool.space, with blockstream.info as backup. Amounts are counted in whole satoshis. Krutez never guesses who owns an address.</p>
+  <p>The <b>Verify</b> checks run on your device in WebAssembly, so you don't have to trust Krutez's server. <a href="whitepaper.html">Whitepaper</a> · <a href="audit.html">Security audit</a> · <a href="#" data-consent>Cookie choice</a></p>
+  <p>Not financial advice.</p>
+</footer>
+<script src="verify-lib.js"></script>
+<script src="explorer.js"></script>
+</body>
+</html>

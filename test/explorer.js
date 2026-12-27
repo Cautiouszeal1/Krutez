@@ -1,0 +1,89 @@
+// Tests for the explorer operations of /api/btc. No network: every provider answer is a fixture.
+// The block fixtures use the real genesis block, so the hashes and header are the real ones.
+process.env.SITE_HOSTS = 'krutez.com';
+const B = require('../api/_lib/btc.js');
+let ok = 0, bad = 0;
+const t = (name, cond, extra) => { if (cond) ok++; else { bad++; console.log('FAIL', name, extra === undefined ? '' : JSON.stringify(extra).slice(0, 400)); } };
+const h = n => n.toString(16).padStart(64, '0');
+const G = '000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f';
+const G1 = '00000000839a8e6886ab5951d76f411475428afc90947ee320161bbf18eb6048';
+const GM = '4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b';
+const GH = '0100000000000000000000000000000000000000000000000000000000000000000000003ba3edfd7a7b12b27ac72c3e67768f617fc81bc3888a51323a9fb8aa4b1e5e4a29ab5f49ffff001d1dac2b7c';
+const X = 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq', Y = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa';
+const gen = { id: G, height: 0, version: 1, timestamp: 1231006505, mediantime: 1231006505, tx_count: 1, size: 285, weight: 816, merkle_root: GM, previousblockhash: null, nonce: 2083236893, bits: 486604799, difficulty: 1 };
+const tx1 = { txid: h(1), vin: [{ txid: h(9), vout: 0, prevout: { scriptpubkey_address: X, value: 100000 }, is_coinbase: false }], vout: [{ scriptpubkey_address: Y, scriptpubkey_type: 'p2pkh', value: 90000 }], weight: 600, status: { confirmed: true, block_height: 0, block_time: 1231006505 } };
+const fx = {
+  '/blocks/tip/height': 5,
+  '/block-height/0': G, '/block-height/1': G1,
+  ['/v1/block/' + G]: { ...gen, extras: { pool: { name: 'Unknown' }, totalFees: 0, reward: 5000000000, medianFee: 0, feeRange: [0, 0, 0] } },
+  ['/block/' + G + '/header']: GH,
+  ['/block/' + G + '/txs/0']: [tx1],
+  ['/block/' + G + '/txids']: [GM],
+  '/v1/blocks': [{ ...gen, height: 5, id: h(55), extras: { pool: { name: 'Foundry USA' }, totalFees: 1234, reward: 312501234, medianFee: 3.1, feeRange: [1, 2, 50] } }, gen],
+  ['/tx/' + h(1)]: tx1, ['/tx/' + h(1) + '/hex']: '0100000001' + '00'.repeat(70),
+  ['/tx/' + h(1) + '/outspends']: [{ spent: true, txid: h(2), vin: 0, status: { confirmed: false } }],
+  '/mempool': { count: 4200, vsize: 2100000, total_fee: 9000000, fee_histogram: [] },
+  '/v1/fees/mempool-blocks': [{ blockSize: 1500000, blockVSize: 997000, nTx: 3000, totalFees: 4000000, medianFee: 4.2, feeRange: [2, 3, 4, 90] }],
+  '/mempool/recent': [{ txid: h(3), fee: 1410, vsize: 141, value: 50000 }, { txid: 'bad' }],
+  '/v1/fees/recommended': { fastestFee: 6, halfHourFee: 4, hourFee: 3, economyFee: 2, minimumFee: 1 }
+};
+let calls = 0;
+B.setFetch(async url => {
+  calls++;
+  const path = url.replace(/^https:\/\/[^/]+\/api/, '');
+  if (!(path in fx)) return { ok: false, status: 404, headers: { get: () => '' }, json: async () => ({}) };
+  return { ok: true, status: 200, headers: { get: () => 'application/json' }, json: async () => JSON.parse(JSON.stringify(fx[path])) };
+});
+const api = require('../api/btc.js');
+const call = query => new Promise(done => {
+  const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, json(j) { done({ s: this.code, j, h: this.headers }); } };
+  api({ method: 'GET', query, headers: { host: 'krutez.com', 'x-real-ip': '2.2.2.' + (calls % 200) } }, res);
+});
+
+(async () => {
+  let r = await call({ op: 'block', id: '0' });
+  t('block by height', r.s === 200 && r.j.data.hash === G && r.j.data.height === 0, r.j);
+  t('block header is the real 80 bytes', r.j.data.headerHex === GH && r.j.data.headerHex.length === 160);
+  t('block extras', r.j.data.miner === 'Unknown' && r.j.data.rewardSats === '5000000000' && r.j.data.feeRange[1] === 0);
+  t('block confirmations', r.j.data.confirmations === 6);
+  t('block next hash', r.j.data.nextHash === G1);
+  t('block fullness from weight', r.j.data.fullnessPercent === 0);
+  r = await call({ op: 'block', id: G.toUpperCase() });
+  t('block by hash, any case', r.s === 200 && r.j.data.height === 0);
+  r = await call({ op: 'block', id: '12x' });
+  t('bad block id', r.s === 400 && r.j.error.code === 'INVALID_BLOCK');
+  r = await call({ op: 'block', id: '999' });
+  t('missing height is 404', r.s === 404);
+  r = await call({ op: 'blocks' });
+  t('blocks list', r.s === 200 && r.j.data.items.length === 2 && r.j.data.items[0].miner === 'Foundry USA' && r.j.data.items[0].totalFeesSats === '1234', r.j);
+  r = await call({ op: 'block-txs', hash: G, start: '0' });
+  t('block txs use exact accounting', r.s === 200 && r.j.data.items[0].feeSats === '10000' && r.j.data.items[0].totalOutSats === '90000', r.j);
+  r = await call({ op: 'block-txs', hash: G, start: '7' });
+  t('block txs page must be a multiple of 25', r.s === 400 && r.j.error.code === 'INVALID_START');
+  r = await call({ op: 'block-txids', hash: G });
+  t('block txids', r.s === 200 && r.j.data.txids[0] === GM);
+  t('immutable data cached long at the edge', /s-maxage=3600/.test(r.h['Cache-Control']));
+  r = await call({ op: 'tx-hex', txid: h(1) });
+  t('raw tx hex', r.s === 200 && r.j.data.hex.startsWith('0100000001'));
+  r = await call({ op: 'outspends', txid: h(1) });
+  t('outspends', r.s === 200 && r.j.data.items[0].spent && r.j.data.items[0].byTxid === h(2) && r.j.data.items[0].byInput === 0, r.j);
+  r = await call({ op: 'mempool' });
+  t('mempool totals', r.s === 200 && r.j.data.count === 4200 && r.j.data.totalFeesSats === '9000000', r.j);
+  t('mempool next blocks', r.j.data.nextBlocks[0].txCount === 3000 && r.j.data.nextBlocks[0].feeRange[1] === 90);
+  t('mempool recent drops bad ids', r.j.data.recent.length === 1 && r.j.data.recent[0].feeRate === 10);
+  t('mempool fees', r.j.data.fees.minimum === 1);
+  r = await call({ op: 'search', q: ' 0 ' });
+  t('search height', r.j.data.type === 'block' && r.j.data.id === '0');
+  r = await call({ op: 'search', q: h(1) });
+  t('search tx first', r.j.data.type === 'tx');
+  r = await call({ op: 'search', q: G });
+  t('search falls back to block', r.j.data.type === 'block' && r.j.data.id === G, r.j);
+  r = await call({ op: 'search', q: X });
+  t('search address', r.j.data.type === 'address' && r.j.data.id === X);
+  r = await call({ op: 'search', q: 'hello' });
+  t('search unknown', r.s === 400 && r.j.error.code === 'UNRECOGNISED');
+  r = await call({ op: 'search', q: h(77) });
+  t('search unknown id is 404', r.s === 404);
+  console.log(`explorer: ${ok} passed, ${bad} failed`);
+  process.exit(bad ? 1 : 0);
+})();

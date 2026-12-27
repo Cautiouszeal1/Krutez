@@ -58,3 +58,11 @@ No secrets, tokens or personal data are recorded here.
 - **Reason:** the owner asked for every part to work without connecting paid APIs, using real data only.
 - **Trade-off:** public nodes and the free price endpoint have rate limits, so a busy moment can show "try again". Solana token names, holders and liquidity are not read. The home page's AI agent builder still needs an AI key, and stays hidden without one.
 - **Owner approval:** requested by the owner.
+
+## Bitcoin explorer (/explorer)
+- One page, explorer.html/js/css, with hash routes: #/block/<height or hash>, #/tx/<txid>, #/address/<address>, #/mempool, #/tools.
+- New /api/btc operations: blocks, block (with the 80-byte header), block-txs, block-txids, tx-hex, outspends, mempool, search. Same answer shape, limits and host pinning as before. Tests: test/explorer.js.
+- Verify buttons run src/verify/verify.c, compiled to verify.wasm (6.5 kB, no libc) by src/verify/build.sh. It checks proof of work, txid/wtxid from raw bytes and the merkle root on the visitor's device. test/verify_vectors.py (Python, hashlib) writes the expected answers independently, including the real genesis block; test/verify.js compares.
+- The security policy adds 'wasm-unsafe-eval', which lets WebAssembly compile. JavaScript eval stays blocked, and the security test checks both.
+- "Follow the coins" uses outspends: each output shows unspent, or the transaction that spent it.
+- Fee calculator sizes: 141 vB (P2WPKH 1-in 2-out), 154 (P2TR), 166 (P2SH-P2WPKH), 226 (P2PKH); custom = 10.5 + 68 per input + 31 per output. Shown as estimates.

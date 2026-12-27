@@ -207,4 +207,130 @@ const whales = async ({ minSats, blocks = 1, detail = 12 }) => {
   return { data: { items, matched: big.length, blocks: r.value.blocks, complete: r.value.full }, source: 'mempool.space', cached: r.cached };
 };
 
-module.exports = { Problem, txid, address, normTx, effect, ingest, btc, toSats, tx, addressSummary, addressTxs, network, price, whales, tipHeight, setFetch, TXID, ADDRESS };
+
+// ---------- explorer ----------
+const HASH = TXID;
+const height = v => { const s = String(v ?? '').trim(); if (!/^\d{1,7}$/.test(s)) throw new Problem(400, 'INVALID_HEIGHT', 'A block height is a whole number, like 900000.'); return Number(s); };
+const blockHash = v => { const s = typeof v === 'string' ? v.trim().toLowerCase() : ''; if (!HASH.test(s)) throw new Problem(400, 'INVALID_BLOCK', 'A block hash is 64 letters and numbers (0-9, a-f).'); return s; };
+const hex = v => typeof v === 'string' && /^[0-9a-f]+$/i.test(v.trim()) ? v.trim().toLowerCase() : null;
+const num = v => Number.isFinite(v) ? v : null;
+const int = v => Number.isSafeInteger(v) ? v : null;
+
+// One block, the same shape from either provider. Extras (miner, fees) come from mempool.space only, so they may be null.
+const normBlock = (b, tip = 0) => {
+  if (!b || !HASH.test(String(b.id || '')) || !Number.isInteger(b.height)) throw new Problem(502, 'PROVIDER_ERROR', 'The provider sent a block Krutez could not read.');
+  const x = b.extras || {};
+  return {
+    hash: b.id, height: b.height, time: int(b.timestamp), medianTime: int(b.mediantime), txCount: int(b.tx_count),
+    size: int(b.size), weight: int(b.weight), fullnessPercent: int(b.weight) ? Math.round(b.weight / 4000000 * 1000) / 10 : null,
+    version: int(b.version), bits: int(b.bits), nonce: int(b.nonce), difficulty: num(b.difficulty), merkleRoot: hex(b.merkle_root),
+    previousHash: hex(b.previousblockhash), confirmations: tip >= b.height ? tip - b.height + 1 : null,
+    miner: x.pool && typeof x.pool.name === 'string' ? x.pool.name.slice(0, 60) : null,
+    totalFeesSats: int(x.totalFees) !== null ? String(x.totalFees) : null, rewardSats: int(x.reward) !== null ? String(x.reward) : null,
+    medianFeeRate: num(x.medianFee), feeRange: Array.isArray(x.feeRange) && x.feeRange.every(Number.isFinite) ? [x.feeRange[0], x.feeRange[x.feeRange.length - 1]] : null
+  };
+};
+
+const hashAt = async h => (await cached('hat:' + h, 600000, async () => { const r = await get('/block-height/' + h); const s = hex(String(r.data)); if (!s || s.length !== 64) throw new Problem(404, 'NOT_FOUND', 'No block at that height yet.'); return s; })).value;
+
+// Newest blocks, or ten ending at a height.
+const blocks = async from => {
+  const h = from === undefined || from === '' ? null : height(from);
+  const r = await cached('blocks:' + (h ?? 'tip'), h === null ? 20000 : 300000, async () => {
+    let list, source = 'mempool.space';
+    try { list = (await grab(PRIMARY + '/v1/blocks' + (h === null ? '' : '/' + h))); } catch (e) { if (e.code === 'NOT_FOUND') throw e; const g = await get('/blocks' + (h === null ? '' : '/' + h)); list = g.data; source = g.source; }
+    if (!Array.isArray(list)) throw new Problem(502, 'PROVIDER_ERROR', 'Blocks are not available right now.');
+    return { list: list.slice(0, 15), source };
+  });
+  const tip = await tipHeight().catch(() => 0);
+  return { data: { items: r.value.list.map(b => normBlock(b, tip)), tip }, source: r.value.source, cached: r.cached };
+};
+
+// One block by hash or height, with its 80-byte header so the browser can check the proof of work itself.
+const block = async id => {
+  const s = String(id ?? '').trim();
+  const hsh = /^\d{1,7}$/.test(s) ? await hashAt(height(s)) : blockHash(s);
+  const r = await cached('block:' + hsh, 60000, async () => {
+    let b, source = 'mempool.space';
+    try { b = await grab(PRIMARY + '/v1/block/' + hsh); } catch (e) { if (e.code === 'NOT_FOUND') throw e; const g = await get('/block/' + hsh); b = g.data; source = g.source; }
+    const head = hex(String((await get('/block/' + hsh + '/header')).data));
+    if (!head || head.length !== 160) throw new Problem(502, 'PROVIDER_ERROR', 'The block header could not be read.');
+    return { b, head, source };
+  });
+  const tip = await tipHeight().catch(() => 0);
+  let next = null;
+  if (tip > r.value.b.height) next = await hashAt(r.value.b.height + 1).catch(() => null);
+  return { data: { ...normBlock(r.value.b, tip), headerHex: r.value.head, nextHash: next }, source: r.value.source, cached: r.cached };
+};
+
+// Transactions of a block, 25 at a time, with the same exact accounting as single transactions.
+const blockTxs = async (id, start) => {
+  const hsh = blockHash(id), st = Number(start || 0);
+  if (!Number.isSafeInteger(st) || st < 0 || st % 25 || st > 100000) throw new Problem(400, 'INVALID_START', 'Pages start at 0, 25, 50 and so on.');
+  const r = await cached('btx:' + hsh + ':' + st, 300000, async () => get('/block/' + hsh + '/txs/' + st));
+  const tip = await tipHeight().catch(() => 0);
+  const items = (r.value.data || []).map(t => normTx(t, tip)).map(t => ({ txid: t.txid, coinbase: t.coinbase, inputCount: t.inputCount, outputCount: t.outputCount, totalOutSats: t.totalOutSats, feeSats: t.feeSats, feeRate: t.feeRate, vsize: t.vsize }));
+  return { data: { hash: hsh, start: st, items }, source: r.value.source, cached: r.cached };
+};
+
+// Every txid in a block, in order, so the browser can rebuild the merkle root.
+const blockTxids = async id => {
+  const hsh = blockHash(id);
+  const r = await cached('btxids:' + hsh, 600000, async () => get('/block/' + hsh + '/txids'));
+  const list = r.value.data;
+  if (!Array.isArray(list) || !list.length || !list.every(t => TXID.test(String(t)))) throw new Problem(502, 'PROVIDER_ERROR', 'The transaction list could not be read.');
+  return { data: { hash: hsh, txids: list }, source: r.value.source, cached: r.cached };
+};
+
+// The raw transaction, so the browser can work out its txid itself.
+const txHex = async id => {
+  const t = txid(id);
+  const r = await cached('hex:' + t, 600000, async () => get('/tx/' + t + '/hex'));
+  const h = hex(String(r.value.data));
+  if (!h || h.length < 120 || h.length > 8000000) throw new Problem(502, 'PROVIDER_ERROR', 'The raw transaction could not be read.');
+  return { data: { txid: t, hex: h }, source: r.value.source, cached: r.cached };
+};
+
+// Where each output went: unspent, or spent by which transaction.
+const outspends = async id => {
+  const t = txid(id);
+  const r = await cached('outs:' + t, 30000, async () => get('/tx/' + t + '/outspends'));
+  const list = r.value.data;
+  if (!Array.isArray(list)) throw new Problem(502, 'PROVIDER_ERROR', 'Output status is not available right now.');
+  return { data: { txid: t, items: list.map((o, n) => ({ n, spent: Boolean(o && o.spent), byTxid: o && o.spent && TXID.test(String(o.txid || '')) ? o.txid : null, byInput: o && o.spent && Number.isInteger(o.vin) ? o.vin : null, confirmed: Boolean(o && o.status && o.status.confirmed) })) }, source: r.value.source, cached: r.cached };
+};
+
+// Waiting transactions: totals, the next blocks miners are likely to build, and the newest arrivals.
+const mempool = async () => {
+  const r = await cached('pool', 15000, async () => {
+    const [m, p, n, f] = await Promise.allSettled([get('/mempool'), grab(PRIMARY + '/v1/fees/mempool-blocks'), get('/mempool/recent'), grab(PRIMARY + '/v1/fees/recommended')]);
+    const v = x => x.status === 'fulfilled' ? (x.value && x.value.data !== undefined && x.value.source ? x.value.data : x.value) : null;
+    const pool = v(m);
+    if (!pool) throw new Problem(502, 'PROVIDER_ERROR', 'The mempool is not available right now.');
+    const next = Array.isArray(v(p)) ? v(p).slice(0, 8).map(b => ({ txCount: int(b.nTx), vsize: int(b.blockVSize), totalFeesSats: int(b.totalFees) !== null ? String(b.totalFees) : null, medianFeeRate: num(b.medianFee), feeRange: Array.isArray(b.feeRange) && b.feeRange.length ? [b.feeRange[0], b.feeRange[b.feeRange.length - 1]] : null })) : null;
+    const recent = Array.isArray(v(n)) ? v(n).filter(t => TXID.test(String(t.txid || ''))).slice(0, 12).map(t => ({ txid: t.txid, valueSats: int(t.value) !== null ? String(t.value) : null, feeSats: int(t.fee) !== null ? String(t.fee) : null, vsize: num(t.vsize), feeRate: int(t.fee) !== null && t.vsize ? t.fee / t.vsize : null })) : null;
+    const fee = v(f);
+    return {
+      count: int(pool.count), vsize: int(pool.vsize), totalFeesSats: int(pool.total_fee) !== null ? String(pool.total_fee) : null,
+      fees: fee ? { fastest: fee.fastestFee, halfHour: fee.halfHourFee, hour: fee.hourFee, economy: fee.economyFee, minimum: fee.minimumFee, unit: 'sat/vB' } : null,
+      nextBlocks: next, recent
+    };
+  });
+  return { data: r.value, source: 'mempool.space', cached: r.cached };
+};
+
+// What a search box entry is. A 64-character id can be a transaction or a block, so the transaction is tried first.
+const search = async q => {
+  const s = typeof q === 'string' ? q.trim() : '';
+  if (!s) throw new Problem(400, 'EMPTY', 'Type a transaction ID, block, height or address.');
+  if (/^\d{1,7}$/.test(s)) { const h = height(s); await hashAt(h); return { data: { type: 'block', id: String(h) }, source: 'mempool.space', cached: false }; }
+  if (/^[0-9a-fA-F]{64}$/.test(s)) {
+    const id = s.toLowerCase();
+    try { await tx(id); return { data: { type: 'tx', id }, source: 'mempool.space', cached: false }; } catch (e) { if (e.code !== 'NOT_FOUND') throw e; }
+    await block(id); return { data: { type: 'block', id }, source: 'mempool.space', cached: false };
+  }
+  try { return { data: { type: 'address', id: address(s) }, source: 'Krutez', cached: false }; }
+  catch { throw new Problem(400, 'UNRECOGNISED', 'That is not a transaction ID, block, height or Bitcoin address.'); }
+};
+
+module.exports = { blocks, block, blockTxs, blockTxids, txHex, outspends, mempool, search, normBlock, height, blockHash, Problem, txid, address, normTx, effect, ingest, btc, toSats, tx, addressSummary, addressTxs, network, price, whales, tipHeight, setFetch, TXID, ADDRESS };

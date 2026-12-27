@@ -1,5 +1,6 @@
 // Public Bitcoin data for the Krutez dashboard. Read-only: nothing here can move coins or change an account.
 // GET /api/btc?op=health|tx|address|address-txs|network|price|whales|token
+//               |blocks|block|block-txs|block-txids|tx-hex|outspends|mempool|search
 // Every answer has the same shape:
 //   { ok: true, data, meta: { source, fetchedAt, cached } }
 //   { ok: false, error: { code, message } }
@@ -69,6 +70,14 @@ const ops = {
   address: q => B.addressSummary(one(q, 'address')),
   'address-txs': q => B.addressTxs(one(q, 'address'), one(q, 'after')),
   network: () => B.network(),
+  blocks: q => B.blocks(one(q, 'from', 8)),
+  block: q => B.block(one(q, 'id', 64)),
+  'block-txs': q => B.blockTxs(one(q, 'hash', 64), one(q, 'start', 7)),
+  'block-txids': q => B.blockTxids(one(q, 'hash', 64)),
+  'tx-hex': q => B.txHex(one(q, 'txid')),
+  outspends: q => B.outspends(one(q, 'txid')),
+  mempool: () => B.mempool(),
+  search: q => B.search(one(q, 'q', 100)),
   price: () => B.price(),
   async whales(q) {
     const min = one(q, 'minBtc', 20) || '10', s = B.toSats(min);
@@ -98,7 +107,8 @@ module.exports = async (req, res) => {
     if (op !== 'token' && net && net !== 'bitcoin') return fail(res, 400, 'UNSUPPORTED_NETWORK', 'Only Bitcoin is live. Ethereum and Solana are not connected yet.');
     if (await tooMany(ip(req), op)) return fail(res, 429, 'RATE_LIMITED', 'Too many requests. Wait a minute and try again.');
     const r = await ops[op](q);
-    return good(res, r, op === 'health' ? 15 : op === 'tx' ? 60 : 30);
+    const ages = { health: 15, tx: 60, mempool: 10, blocks: 15, 'tx-hex': 3600, 'block-txids': 3600, 'block-txs': 300 };
+    return good(res, r, ages[op] || 30);
   } catch (e) {
     if (e instanceof B.Problem) return fail(res, e.status, e.code, e.message);
     console.error('btc', e && e.message);
