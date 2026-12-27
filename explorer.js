@@ -76,6 +76,63 @@
     return { next, left, subsidy, after: subsidy >> 1n, days: left * 10 / 1440 };
   };
 
+
+  // ---------- overview extras that stay in place across refreshes ----------
+  const keep = {};
+  const ticker = () => {
+    if (keep.ticker) return keep.ticker;
+    const track = h('div', { class: 'tk-track' }), box = h('div', { class: 'ticker', role: 'region', 'aria-label': 'Latest Bitcoin headlines' }, h('b', { class: 'tk-label' }, 'News'), h('div', { class: 'tk-view' }, track));
+    keep.ticker = box;
+    api('news', {}, 300000).then(r => {
+      const items = r.data.items.slice(0, 12), one = () => items.map(it => h('a', { href: it.url, target: '_blank', rel: 'noopener noreferrer' }, it.title, h('span', null, ' · ' + it.source)));
+      track.replaceChildren(...one(), ...one().map(a => { a.setAttribute('aria-hidden', 'true'); a.tabIndex = -1; return a; }));
+      track.style.animationDuration = Math.max(40, items.length * 7) + 's';
+    }).catch(() => { box.hidden = true; });
+    return box;
+  };
+  const shortcuts = () => keep.short || (keep.short = h('div', { class: 'shortcuts' },
+    [['#/track', 'Track a payment', 'Arrived? Stuck?'], ['#/request', 'Request a payment', 'QR code and link'], ['#/check', 'Before you send', 'Catch mistakes'], ['#/savings', 'Savings calculator', 'Real past prices']].map(([href, t, s]) => h('a', { class: 'sc', href }, h('b', null, t), h('span', null, s)))));
+  // Large transfers in the newest blocks, plus the latest arrivals waiting in the mempool.
+  const whaleCard = token => {
+    if (!keep.whale) {
+      const min = h('select', { 'aria-label': 'Show transfers from' }, [1, 10, 100, 1000].map(v => h('option', { value: v, selected: v === 10 }, 'From ' + v.toLocaleString('en-US') + ' BTC')));
+      const plot = h('div', { class: 'wplot' }), list = h('ul', { class: 'rows' }), note = h('p', { class: 'sub' });
+      keep.whale = { el: h('section', { class: 'card' }, h('div', { class: 'chead' }, h('h2', null, 'Large transfers'), min), plot, list, note), min, plot, list, note, items: [] };
+      min.addEventListener('change', () => drawWhales());
+    }
+    api('whales', { minBtc: '1', blocks: '3', limit: '300' }, 25000).then(r => {
+      if (token !== route.token) return;
+      keep.whale.items = r.data.items.map(t => ({ id: t.txid, btc: Number(t.detailed ? t.sentToOthersSats : t.totalOutSats) / 1e8, raw: !t.detailed, t: t.blockTime, h: t.blockHeight }));
+      keep.whale.blocks = r.data.blocks; keep.whale.complete = r.data.complete; drawWhales();
+    }).catch(e => { keep.whale.plot.replaceChildren(fail(e)); });
+    return keep.whale.el;
+  };
+  function drawWhales() {
+    const w = keep.whale, m = Number(w.min.value), a = w.items.filter(x => x.btc >= m);
+    if (!w.blocks) return;
+    const W = 900, H = 260, L = 54, B = 26, ns = 'http://www.w3.org/2000/svg', el = (t, at) => { const e = document.createElementNS(ns, t); for (const k in at) e.setAttribute(k, at[k]); return e; };
+    const t0 = Math.min(...w.items.map(x => x.t), Date.now() / 1000 - 1800), t1 = Date.now() / 1000;
+    const X = t => L + (t - t0) / Math.max(60, t1 - t0) * (W - L - 16), Y = v => H - B - Math.min(4.3, Math.log10(Math.max(1, v))) / 4.3 * (H - B - 14), R = v => Math.min(26, 3 + Math.sqrt(v) * 0.5);
+    const svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'chart', role: 'img', 'aria-label': 'Large transfers by size and time' });
+    [1, 10, 100, 1000, 10000].forEach(v => { svg.append(el('line', { x1: L, x2: W - 10, y1: Y(v), y2: Y(v), class: 'grid' })); const tx = el('text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end' }); tx.textContent = v.toLocaleString('en-US'); svg.append(tx); });
+    const ta = el('text', { x: L, y: H - 6 }); ta.textContent = ago(t0); svg.append(ta); const tb = el('text', { x: W - 12, y: H - 6, 'text-anchor': 'end' }); tb.textContent = 'Now'; svg.append(tb);
+    a.slice().sort((p, q) => q.btc - p.btc).slice(0, 400).forEach(x => { const c = el('circle', { cx: X(x.t).toFixed(1), cy: Y(x.btc).toFixed(1), r: R(x.btc).toFixed(1), class: x.btc >= 500 ? 'big' : 'dot' }); const ti = el('title', {}); ti.textContent = (x.raw ? 'Up to ' : '') + x.btc.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' BTC'; c.append(ti); c.addEventListener('click', () => { location.hash = '#/tx/' + x.id; }); svg.append(c); });
+    w.plot.replaceChildren(a.length ? svg : h('p', { class: 'empty' }, 'No transfers this size in the newest blocks. Try a lower amount.'));
+    const top = a.slice().sort((p, q) => q.t - p.t || q.btc - p.btc).slice(0, 8);
+    w.list.replaceChildren(...top.map(x => h('li', null, h('div', null, link('tx', x.id, h('span', { class: 'id' }, short(x.id))), h('div', { class: 'sub' }, 'Block ' + n(x.h) + ' · ' + ago(x.t))), h('span', { class: 'amt', 'data-sats': '' + Math.round(x.btc * 1e8) }, (x.raw ? 'Up to ' : '') + amt(String(Math.round(x.btc * 1e8)))))));
+    w.note.textContent = 'From the newest ' + w.blocks.length + ' blocks' + (w.complete ? ', read in full' : ', read in part') + '. The largest are read in full and show what really left the sender, without change. The rest show "Up to" their total output. Tap a dot to open it.';
+  }
+  // A small spinning globe that opens the World page.
+  const miniGlobe = () => {
+    if (keep.globe) { if (keep.G) keep.G.start(); return keep.globe; }
+    const canvas = h('canvas', { class: 'globe mini', role: 'img', 'aria-label': 'Spinning globe of companies holding Bitcoin, by country' });
+    const box = h('a', { class: 'card gmini', href: '#/world' }, h('div', null, h('h2', null, 'Bitcoin around the world'), h('p', { class: 'sub' }, 'Companies holding Bitcoin, futures and spot trading, and everyday use, by country.'), h('span', { class: 'btn alt' }, 'Open the globe')), h('div', { class: 'gm' }, canvas));
+    keep.globe = box;
+    const start = () => Promise.all([api('land', {}, 86400000), api('world', {}, 600000)]).then(([l, w]) => { const G = keep.G = globe(canvas, l.data.dots), L = w.data.layers.find(x => x.id === 'companies' && x.available) || w.data.layers.find(x => x.available); if (L) G.set(L.items.slice(0, 25), L.unit); G.start(); }).catch(() => { canvas.hidden = true; });
+    if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); start(); } }); io.observe(box); } else start();
+    return box;
+  };
+
   async function overview(token) {
     loading('Loading the newest blocks…');
     const [bl, mp] = await Promise.allSettled([api('blocks', {}, 15000), api('mempool', {}, 10000)]);
@@ -85,6 +142,7 @@
     tip = Math.max(tip, bl.value.data.tip || 0, blocks[0] ? blocks[0].height : 0);
     const hv = halving(tip), d = net && net.difficulty;
     const kids = [];
+    kids.push(ticker(), shortcuts());
     kids.push(h('div', { class: 'grid' },
       stat('Block height', n(tip), blocks[0] ? 'Last block ' + ago(blocks[0].time) : ''),
       stat('Waiting transactions', pool ? n(pool.count) : '—', pool ? bytes(pool.vsize) + ' of virtual size' : ''),
@@ -102,6 +160,7 @@
       h('div', { class: 'fill', title: (b.fullnessPercent ?? '?') + '% full' }, h('i', { style: 'width:' + Math.min(100, b.fullnessPercent || 0) + '%' })),
       h('span', null, n(b.txCount) + ' transactions'), h('span', null, b.miner || 'Miner not known'))));
     kids.push(h('section', { class: 'card' }, h('h2', null, 'Blocks'), h('p', { class: 'sub' }, 'Orange: blocks miners are likely to build next, from the waiting transactions. Dark: blocks already in the chain. The bar shows how full each block is.'), chain));
+    kids.push(h('div', { class: 'two wide' }, whaleCard(token), miniGlobe()));
     const tbl = h('ul', { class: 'rows' }, blocks.map(b => h('li', null,
       h('div', null, link('block', b.height, h('b', null, 'Block ' + n(b.height))), h('div', { class: 'sub' }, when(b.time) + ' · ' + (b.miner || 'Miner not known'))),
       h('div', { class: 'sub' }, n(b.txCount) + ' tx · ' + bytes(b.size)), b.totalFeesSats !== null ? Amt(b.totalFeesSats, h('span', { class: 'sub' }, ' fees')) : h('span', { class: 'sub' }, 'Fees not known'))));
@@ -323,7 +382,7 @@
     };
     const css = getComputedStyle(document.documentElement), ink = css.getPropertyValue('--ink').trim() || '#1d1c1a';
     const frame = now => {
-      if (!st.alive || !canvas.isConnected) { st.alive = false; ro.disconnect(); return; }
+      if (!st.alive || !canvas.isConnected) { st.alive = false; st.running = false; ro.disconnect(); return; }
       if (st.goal) { const d = ((st.goal[1] - st.lon + 540) % 360) - 180, e = st.goal[0] - st.lat; st.lon += d * 0.08; st.lat += e * 0.08; if (Math.abs(d) < 0.2 && Math.abs(e) < 0.2) st.goal = null; }
       else if (!st.drag && !document.hidden) st.lon -= st.vlon;
       if (R < 20) { size(); if (R < 20) { requestAnimationFrame(frame); return; } }
@@ -360,7 +419,8 @@
       focus(it) { st.pick = it; st.goal = [Math.max(-60, Math.min(60, it.lat)), it.lon]; },
       onpick(f) { st.onpick = f; },
       stop() { st.alive = false; },
-      start() { requestAnimationFrame(frame); }
+      get running() { return st.running; },
+      start() { if (st.running) return; st.alive = true; st.running = true; ro.observe(canvas); requestAnimationFrame(frame); }
     };
   }
 
@@ -643,7 +703,7 @@
         const from = days ? Date.now() / 1000 - days * 86400 : 0, pts = P.filter(p => p[0] >= from);
         if (price) pts.push([Date.now() / 1000, price]);
         const a = pts[0][1], z = pts[pts.length - 1][1], ch = (z - a) / a * 100;
-        body.replaceChildren(h('p', null, h('b', null, '$' + Math.round(z).toLocaleString('en-US')), ' ', h('span', { class: 'tag ' + (ch >= 0 ? 'ok' : 'bad') }, (ch >= 0 ? '+' : '') + ch.toFixed(Math.abs(ch) >= 1000 ? 0 : 1) + '%'), h('span', { class: 'sub' }, ' over this period')), lineChart([{ points: pts, cls: 'val' }], { log: !days || days > 1000, label: 'Bitcoin price in US dollars' }), !days || days > 1000 ? h('p', { class: 'sub' }, 'Shown on a log scale, so each step up is ten times the price.') : null);
+        body.replaceChildren(...[h('p', null, h('b', null, '$' + Math.round(z).toLocaleString('en-US')), ' ', h('span', { class: 'tag ' + (ch >= 0 ? 'ok' : 'bad') }, (ch >= 0 ? '+' : '') + ch.toFixed(Math.abs(ch) >= 1000 ? 0 : 1) + '%'), h('span', { class: 'sub' }, ' over this period')), lineChart([{ points: pts, cls: 'val' }], { log: !days || days > 1000, label: 'Bitcoin price in US dollars' }), !days || days > 1000 ? h('p', { class: 'sub' }, 'Shown on a log scale, so each step up is ten times the price.') : null].filter(Boolean));
       };
       ranges.forEach(([l, d], i) => { const b = h('button', { type: 'button', onclick: () => draw(d, b) }, l); tabs.append(b); if (i === 1) setTimeout(() => draw(d, b)); });
       box.replaceChildren(h('div', { class: 'chead' }, h('h2', null, 'Bitcoin price'), tabs), body);

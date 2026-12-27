@@ -96,3 +96,7 @@ No secrets, tokens or personal data are recorded here.
 - manifest.webmanifest, sw.js (network first, cache only when offline, never /api/), pwa.js (Install button where allowed).
 - /explorer/tx/<id>, /explorer/block/<id>, /explorer/address/<a> open the matching explorer page; explorer files use absolute paths for this.
 - Naira removed (currency choice is dollar, euro or pound). The creator kit's Africa topic was replaced by a worldwide one.
+
+## Home page refresh and richer explorer overview (27 December 2026)
+- Home: news strip under the opening section (home.js, headlines only), a new "Explore Bitcoin and use everyday tools" section after "Bitcoin right now", an "Open the explorer" button, section labels, and the security audit moved next to the token. All earlier sections and text stay. home.css is a style layer on top of the original ash design, with phone rules.
+- Explorer overview: news strip, tool shortcuts, a large-transfers chart and list (same exact accounting as the home page), and a small globe that opens #/world. These parts are kept between refreshes, and the globe restarts when you come back.

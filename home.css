@@ -1,0 +1,46 @@
+/* Krutez home page: a cleaner, more modern layer on top of the original ash design. Content and layout order are set in index.html. */
+:root{--r:14px}
+header{backdrop-filter:saturate(1.2) blur(10px);-webkit-backdrop-filter:saturate(1.2) blur(10px);background:color-mix(in srgb,var(--bg) 88%,transparent)}
+.eyebrow{display:inline-block;font-size:12.5px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:var(--et);margin:0 0 10px;padding:3px 10px;border-radius:99px;background:color-mix(in srgb,var(--et) 12%,transparent)}
+.coal .eyebrow,#market .eyebrow{color:#ffb08f;background:rgba(255,122,69,.16)}
+button,.btn{border-radius:9px}input,select,textarea{border-radius:9px}
+.btn.hot{background:var(--hot);color:#1d1c1a}.btn.hot:hover{background:var(--ember);color:#fff}
+#transfers .head .row{gap:10px}
+#plot{border-radius:var(--r) var(--r) 0 0}#transfers .bar{border-radius:0 0 var(--r) var(--r)}
+#feed{border-radius:var(--r);overflow:hidden;margin-top:10px}
+#market .figs>div{background:rgba(0,0,0,.14);border-radius:var(--r);padding:16px 18px}
+#blocks div{border-radius:10px}#blocks a{color:inherit;text-decoration:none}#blocks a:hover{text-decoration:underline}
+#verdict,#txout,#shout{border-radius:var(--r)}
+#faq details{border-radius:10px}
+/* News strip */
+.hticker{display:flex;align-items:center;gap:12px;background:var(--coal);color:#eceae5;padding:10px max(16px,calc((100% - 1240px)/2),4vw);overflow:hidden}
+.hticker b{background:var(--hot);color:#1d1c1a;border-radius:6px;padding:3px 9px;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;flex:none}
+.hview{overflow:hidden;flex:1;mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+.htrack{display:inline-flex;gap:40px;white-space:nowrap;animation:htk 90s linear infinite}
+.hticker:hover .htrack,.hticker:focus-within .htrack{animation-play-state:paused}
+.htrack a{text-decoration:none;font-weight:600;font-size:15px}.htrack a:hover{text-decoration:underline}.htrack span{color:#b8b4ac;font-weight:400}
+@keyframes htk{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.htrack{animation:none;flex-wrap:wrap;white-space:normal;gap:8px 24px}.hview{mask-image:none;-webkit-mask-image:none}}
+/* Explorer and tools */
+#tools{background:var(--pale)}
+.tgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:22px}
+.tcard{display:flex;flex-direction:column;gap:6px;text-decoration:none;background:var(--bg);border-radius:var(--r);padding:18px;border:1px solid var(--line);transition:transform .15s,box-shadow .15s,border-color .15s}
+.tcard:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.10);border-color:var(--ink)}
+.tcard i{font-style:normal;width:38px;height:38px;display:grid;place-items:center;border-radius:10px;background:var(--coal);color:var(--hot);font-size:19px;font-weight:700}
+.tcard b{font-size:18px;line-height:1.2}.tcard span{color:var(--mid);font-size:14.5px}
+.tcard.big{grid-column:span 2;grid-row:span 2;background:var(--coal);color:#eceae5;border-color:var(--coal);justify-content:flex-end;min-height:220px}
+.tcard.big i{background:var(--hot);color:#1d1c1a}.tcard.big b{font-size:26px}.tcard.big span{color:#c9c5bd;font-size:16px}
+@media(max-width:900px){.tgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Phones */
+@media(max-width:600px){
+ .band{padding-top:36px;padding-bottom:40px}
+ h1{font-size:clamp(30px,9vw,38px)}h2{font-size:clamp(26px,7.5vw,32px)}
+ #transfers .head .row .btn{flex:1 1 calc(50% - 10px);justify-content:center}
+
+ #transfers .bar{flex-wrap:wrap;gap:8px}
+ .tgrid{grid-template-columns:1fr;gap:10px}.tcard.big{grid-column:auto;grid-row:auto;min-height:0}.tcard{flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:12px}.tcard i{flex:none}.tcard b{flex:1}.tcard span{flex-basis:100%}
+ #market .figs>div{padding:12px 14px}
+ .hticker{padding-block:8px}.htrack a{font-size:14px}
+}
+.eyebrow{justify-self:start;align-self:start;width:auto}
+#faq>.eyebrow{grid-column:1/-1;margin-bottom:0}

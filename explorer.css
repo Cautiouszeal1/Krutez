@@ -132,3 +132,20 @@ table.fees th{font-size:12.5px;color:var(--mid);text-transform:uppercase;letter-
 .tabs.small{margin:0}.tabs.small button{padding:6px 11px;font-size:13px}
 .legal{max-width:760px}.legal h2{margin:26px 0 8px;font-size:19px}.legal ul{padding-left:20px}.legal li{margin:0 0 6px}.legal p,.legal li{line-height:1.6}
 .install{margin-left:auto}
+.ticker{display:flex;align-items:center;gap:10px;background:var(--bar);color:#eceae5;border-radius:10px;padding:8px 12px;margin:0 0 12px;overflow:hidden}
+.tk-label{background:var(--hot);color:#1d1c1a;border-radius:6px;padding:2px 8px;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;flex:none}
+.tk-view{overflow:hidden;flex:1;mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+.tk-track{display:inline-flex;gap:36px;white-space:nowrap;animation:tk 90s linear infinite}.ticker:hover .tk-track,.ticker:focus-within .tk-track{animation-play-state:paused}
+.tk-track a{text-decoration:none;font-weight:600}.tk-track a:hover{text-decoration:underline}.tk-track span{color:#b8b4ac;font-weight:400}
+@keyframes tk{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.tk-track{animation:none;flex-wrap:wrap;white-space:normal}.tk-view{mask-image:none}}
+.shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.sc{display:block;text-decoration:none;background:var(--card);border-radius:11px;padding:12px 14px;border-top:4px solid var(--hot)}.sc:hover{outline:2px solid var(--ink)}
+.sc b{display:block;font-size:15px}.sc span{color:var(--mid);font-size:13px}
+@media (max-width:760px){.shortcuts{grid-template-columns:1fr 1fr}}
+.two.wide{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}@media (max-width:860px){.two.wide{grid-template-columns:1fr}}
+.wplot .chart circle{cursor:pointer;stroke:var(--bar);stroke-width:1}.wplot .dot{fill:#8f8b84;fill-opacity:.7}.wplot .big{fill:var(--hot);fill-opacity:.9}
+.chead select{font:inherit;font-size:13.5px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--field);color:var(--ink)}
+.gmini{display:grid;grid-template-columns:1fr;gap:10px;text-decoration:none;background:var(--bar);color:#eceae5}.gmini .sub{color:#b8b4ac}.gmini .btn.alt{background:#3a3835;color:#fff}
+.gmini:hover{outline:2px solid var(--hot)}.gm{max-width:300px;width:100%;margin:0 auto}.globe.mini{cursor:pointer}
+.gmini{align-content:space-between}.gm{align-self:center}
