@@ -9,6 +9,7 @@ node btc.js
 node analyst.js
 node tokens.js
 node explorer.js
+node world.js
 node verify.js
 node btclimit.js
 node rules.js

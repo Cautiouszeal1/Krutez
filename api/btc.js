@@ -1,11 +1,12 @@
 // Public Bitcoin data for the Krutez dashboard. Read-only: nothing here can move coins or change an account.
 // GET /api/btc?op=health|tx|address|address-txs|network|price|whales|token
-//               |blocks|block|block-txs|block-txids|tx-hex|outspends|mempool|search
+//               |blocks|block|block-txs|block-txids|tx-hex|outspends|mempool|search|world|land|news
 // Every answer has the same shape:
 //   { ok: true, data, meta: { source, fetchedAt, cached } }
 //   { ok: false, error: { code, message } }
 const B = require('./_lib/btc.js');
 const T = require('./_lib/tokens.js');
+const Wd = require('./_lib/world.js');
 const { host, ip } = require('./_lib/guard.js');
 
 const env = process.env;
@@ -78,6 +79,9 @@ const ops = {
   outspends: q => B.outspends(one(q, 'txid')),
   mempool: () => B.mempool(),
   search: q => B.search(one(q, 'q', 100)),
+  world: () => Wd.world(),
+  land: () => Wd.land(),
+  news: () => Wd.news(),
   price: () => B.price(),
   async whales(q) {
     const min = one(q, 'minBtc', 20) || '10', s = B.toSats(min);
@@ -107,7 +111,7 @@ module.exports = async (req, res) => {
     if (op !== 'token' && net && net !== 'bitcoin') return fail(res, 400, 'UNSUPPORTED_NETWORK', 'Only Bitcoin is live. Ethereum and Solana are not connected yet.');
     if (await tooMany(ip(req), op)) return fail(res, 429, 'RATE_LIMITED', 'Too many requests. Wait a minute and try again.');
     const r = await ops[op](q);
-    const ages = { health: 15, tx: 60, mempool: 10, blocks: 15, 'tx-hex': 3600, 'block-txids': 3600, 'block-txs': 300 };
+    const ages = { world: 900, land: 604800, news: 600, health: 15, tx: 60, mempool: 10, blocks: 15, 'tx-hex': 3600, 'block-txids': 3600, 'block-txs': 300 };
     return good(res, r, ages[op] || 30);
   } catch (e) {
     if (e instanceof B.Problem) return fail(res, e.status, e.code, e.message);

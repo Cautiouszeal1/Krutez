@@ -66,3 +66,10 @@ No secrets, tokens or personal data are recorded here.
 - The security policy adds 'wasm-unsafe-eval', which lets WebAssembly compile. JavaScript eval stays blocked, and the security test checks both.
 - "Follow the coins" uses outspends: each output shows unspent, or the transaction that spent it.
 - Fee calculator sizes: 141 vB (P2WPKH 1-in 2-out), 154 (P2TR), 166 (P2SH-P2WPKH), 226 (P2PKH); custom = 10.5 + 68 per input + 31 per output. Shown as estimates.
+
+## Globe and news (/explorer#/world, #/news)
+- api/_lib/world.js, ops world, land, news. Tests: test/world.js.
+- Layers and what they really measure: companies (CoinGecko public treasury, home country), futures open interest and spot volume (CoinGecko, exchange's registered country, not where traders live), nodes (btcnodes.io, IP country; Tor nodes have none), adoption (Chainalysis 2026 index, published ranks only). There is no public live source for "individuals buying by country", so none is shown.
+- A layer that fails is marked unavailable; the others still show. Values without a known country are reported, not dropped.
+- Land: Natural Earth 1:110m via world-atlas on jsDelivr, turned into evenly spaced dots on the server and cached for a week.
+- News: headlines, source and time only from CoinDesk, Cointelegraph, Bitcoin Magazine, Decrypt and The Block RSS. Links must be https on the publisher's own domain; titles are text only.

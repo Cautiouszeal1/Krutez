@@ -105,6 +105,9 @@
       h('div', { class: 'sub' }, n(b.txCount) + ' tx · ' + bytes(b.size)), b.totalFeesSats !== null ? Amt(b.totalFeesSats, h('span', { class: 'sub' }, ' fees')) : h('span', { class: 'sub' }, 'Fees not known'))));
     const older = blocks.length ? h('a', { class: 'btn alt', href: '#/blocks/' + Math.max(0, blocks[blocks.length - 1].height - 1) }, 'Older blocks') : null;
     const recent = pool && pool.recent ? h('ul', { class: 'rows' }, pool.recent.map(t => h('li', null, link('tx', t.txid, h('span', { class: 'id' }, short(t.txid))), h('span', { class: 'sub' }, rate(t.feeRate)), t.valueSats ? Amt(t.valueSats) : null))) : h('p', { class: 'empty' }, 'Not available right now.');
+    const newsCard = h('section', { class: 'card' }, h('h2', null, 'Bitcoin news'), h('p', { class: 'loading' }, 'Loading headlines…'));
+    api('news', {}, 300000).then(r => { if (token === route.token) newsCard.replaceChildren(h('h2', null, 'Bitcoin news'), newsList(r.data.items.slice(0, 6)), h('div', { class: 'pager' }, h('a', { class: 'btn alt', href: '#/news' }, 'More news'), h('a', { class: 'btn alt', href: '#/world' }, 'Open the globe'))); }).catch(e => newsCard.replaceChildren(h('h2', null, 'Bitcoin news'), fail(e)));
+    kids.push(newsCard);
     kids.push(h('div', { class: 'two' }, h('section', { class: 'card' }, h('h2', null, 'Newest blocks'), tbl, h('div', { class: 'pager' }, older)), h('section', { class: 'card' }, h('h2', null, 'Just arrived in the mempool'), recent, h('div', { class: 'pager' }, h('a', { class: 'btn alt', href: '#/mempool' }, 'Open the mempool')))));
     show(...kids);
   }
@@ -299,6 +302,117 @@
     calc(); doConv();
   }
 
+
+  // ---------- world globe ----------
+  // A dotted globe drawn on a canvas: land dots from Natural Earth, one bubble per country sized by the chosen
+  // measure. It turns slowly, can be dragged, and turns to a country when you pick it in the list.
+  const fmtVal = (v, u) => u === 'rank' ? '#' + v : u === 'BTC' ? (unit === 'usd' && price ? '$' + Math.round(v * price).toLocaleString('en-US') : (v >= 100 ? Math.round(v).toLocaleString('en-US') : v.toLocaleString('en-US', { maximumFractionDigits: 2 })) + ' BTC') : Math.round(v).toLocaleString('en-US') + ' ' + u;
+  const RAD = Math.PI / 180;
+  function globe(canvas, dots) {
+    const g = canvas.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const st = { lon: -20, lat: 18, vlon: still ? 0 : 0.06, items: [], max: 1, unit: '', pick: null, goal: null, drag: null, t0: performance.now(), alive: true, hover: null };
+    let W = 0, R = 0, dpr = 1;
+    const size = () => { const w = canvas.clientWidth; if (!w) { R = 0; return; } dpr = Math.min(2, window.devicePixelRatio || 1); W = w; canvas.width = w * dpr; canvas.height = w * dpr; R = w / 2 - 6; };
+    size(); const ro = new ResizeObserver(size); ro.observe(canvas);
+    const proj = (lat, lon) => {
+      const p = lat * RAD, l = (lon - st.lon) * RAD, p0 = st.lat * RAD;
+      const z = Math.sin(p0) * Math.sin(p) + Math.cos(p0) * Math.cos(p) * Math.cos(l);
+      return [W / 2 + R * Math.cos(p) * Math.sin(l), W / 2 - R * (Math.cos(p0) * Math.sin(p) - Math.sin(p0) * Math.cos(p) * Math.cos(l)), z];
+    };
+    const css = getComputedStyle(document.documentElement), ink = css.getPropertyValue('--ink').trim() || '#1d1c1a';
+    const frame = now => {
+      if (!st.alive || !canvas.isConnected) { st.alive = false; ro.disconnect(); return; }
+      if (st.goal) { const d = ((st.goal[1] - st.lon + 540) % 360) - 180, e = st.goal[0] - st.lat; st.lon += d * 0.08; st.lat += e * 0.08; if (Math.abs(d) < 0.2 && Math.abs(e) < 0.2) st.goal = null; }
+      else if (!st.drag && !document.hidden) st.lon -= st.vlon;
+      if (R < 20) { size(); if (R < 20) { requestAnimationFrame(frame); return; } }
+      const t = (now - st.t0) / 1000;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, W);
+      const sea = g.createRadialGradient(W / 2 - R * 0.35, W / 2 - R * 0.4, R * 0.1, W / 2, W / 2, R);
+      sea.addColorStop(0, '#3a3633'); sea.addColorStop(1, '#1c1a18');
+      g.fillStyle = sea; g.beginPath(); g.arc(W / 2, W / 2, R, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#d8d4cc';
+      for (let i = 0; i < dots.length; i += 2) { const [x, y, z] = proj(dots[i], dots[i + 1]); if (z <= 0.02) continue; g.globalAlpha = 0.25 + 0.6 * z; const r = Math.max(0.6, R / 300 * (0.6 + 0.6 * z)); g.fillRect(x - r, y - r, r * 2, r * 2); }
+      g.globalAlpha = 1;
+      const shown = [];
+      st.items.forEach((it, i) => {
+        const [x, y, z] = proj(it.lat, it.lon); if (z <= 0.05) return;
+        const k = Math.sqrt(it.value / st.max), r = Math.max(3, k * R * 0.12) * (0.7 + 0.3 * z);
+        const ph = (t * 0.7 + i * 0.37) % 1;
+        g.strokeStyle = 'rgba(255,122,69,' + (0.6 * (1 - ph) * z).toFixed(3) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r * (1 + ph * 1.2), 0, Math.PI * 2); g.stroke();
+        g.fillStyle = it === st.pick ? 'rgba(255,255,255,.95)' : 'rgba(255,122,69,' + (0.45 + 0.45 * z).toFixed(3) + ')';
+        g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+        shown.push({ it, x, y, r, z, i });
+      });
+      g.font = '600 ' + Math.max(11, R / 22) + 'px "Schibsted Grotesk",system-ui,sans-serif'; g.textAlign = 'center';
+      shown.filter(s => s.i < 6 || s.it === st.pick).forEach(s => { const lbl = s.it.country; g.fillStyle = 'rgba(0,0,0,.55)'; const w = g.measureText(lbl).width + 10; g.fillRect(s.x - w / 2, s.y - s.r - 22, w, 17); g.fillStyle = '#fff'; g.fillText(lbl, s.x, s.y - s.r - 9); });
+      g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1; g.beginPath(); g.arc(W / 2, W / 2, R, 0, Math.PI * 2); g.stroke();
+      st.shown = shown;
+      requestAnimationFrame(frame);
+    };
+    const at = e => { const b = canvas.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+    canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); st.drag = { p: at(e), lon: st.lon, lat: st.lat, moved: false }; st.goal = null; });
+    canvas.addEventListener('pointermove', e => { if (!st.drag) return; const [x, y] = at(e), dx = x - st.drag.p[0], dy = y - st.drag.p[1]; if (Math.abs(dx) + Math.abs(dy) > 4) st.drag.moved = true; st.lon = st.drag.lon - dx / R * 57; st.lat = Math.max(-70, Math.min(70, st.drag.lat + dy / R * 57)); });
+    canvas.addEventListener('pointerup', e => { const d = st.drag; st.drag = null; if (d && !d.moved && st.shown) { const [x, y] = at(e); const hit = st.shown.filter(s => Math.hypot(s.x - x, s.y - y) < s.r + 8).sort((a, b) => b.z - a.z)[0]; if (hit && st.onpick) st.onpick(hit.it); } });
+    return {
+      set(items, u) { st.items = items; st.unit = u; st.max = Math.max(1e-9, ...items.map(i => i.value)); st.pick = null; },
+      focus(it) { st.pick = it; st.goal = [Math.max(-60, Math.min(60, it.lat)), it.lon]; },
+      onpick(f) { st.onpick = f; },
+      stop() { st.alive = false; },
+      start() { requestAnimationFrame(frame); }
+    };
+  }
+
+  async function worldPage(token) {
+    loading('Loading the globe…');
+    const [lr, wr] = await Promise.allSettled([api('land', {}, 86400000), api('world', {}, 600000)]);
+    if (token !== route.token) return;
+    if (wr.status === 'rejected') return show(fail(wr.reason));
+    const layers = wr.value.data.layers, dots = lr.status === 'fulfilled' ? lr.value.data.dots : [];
+    const canvas = h('canvas', { class: 'globe', role: 'img', 'aria-label': 'Spinning globe with a bubble for each country' });
+    const tabs = h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'What the globe shows' });
+    const info = h('div', { class: 'ginfo', 'aria-live': 'polite' }), list = h('ol', { class: 'rank' }), about = h('p', { class: 'sub' });
+    const G = globe(canvas, dots);
+    const pickRow = it => { G.focus(it); list.querySelectorAll('li').forEach(li => li.classList.toggle('on', li.dataset.code === it.code)); const L = layers.find(l => l.id === cur); info.replaceChildren(...[h('b', null, it.country), ' · ', L.unit === 'rank' ? 'Rank ' + it.rank + ' of ' + L.entities : fmtVal(it.value, L.unit), it.count > 1 ? ' · ' + it.count + (L.id === 'companies' ? ' companies' : ' exchanges') : '', it.top && it.top.length ? h('div', { class: 'sub' }, 'Largest: ' + it.top.map(x => x.name + ' (' + fmtVal(x.value, L.unit) + ')').join(', ')) : ''].filter(x => x !== null && x !== undefined)); };
+    G.onpick(pickRow);
+    let cur = 'companies';
+    const choose = id => {
+      cur = id; const L = layers.find(l => l.id === id);
+      tabs.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.id === id)));
+      if (!L.available) { G.set([], ''); list.replaceChildren(h('li', { class: 'empty' }, L.message)); about.textContent = ''; info.textContent = ''; return; }
+      const items = L.items.slice(0, 40);
+      G.set(items, L.unit);
+      const top = items[0] ? items[0].value : 1;
+      list.replaceChildren(...items.slice(0, 15).map((it, i) => {
+        const bar = h('i', { style: 'width:0%' });
+        const li = h('li', { 'data-code': it.code, tabindex: 0, role: 'button', onclick: () => pickRow(it), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickRow(it); } } },
+          h('span', { class: 'rn' }, L.unit === 'rank' ? '#' + it.rank : i + 1), h('span', { class: 'rc' }, it.country), h('span', { class: 'rv' }, L.unit === 'rank' ? '' : fmtVal(it.value, L.unit)), h('span', { class: 'rb' }, bar));
+        requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = (L.unit === 'rank' ? (21 - it.rank) / 20 * 100 : it.value / top * 100).toFixed(1) + '%'; }));
+        return li;
+      }));
+      const tot = L.total ? ' Total: ' + fmtVal(L.total, L.unit) + (L.entities ? ' across ' + L.entities.toLocaleString('en-US') + (L.id === 'nodes' ? ' nodes' : L.id === 'companies' ? ' companies' : ' exchanges') : '') + '.' : '';
+      const miss = L.unplacedValue > 0 ? ' Not on the map (no country given): ' + fmtVal(L.unplacedValue, L.unit) + '.' : '';
+      about.replaceChildren(L.note + tot + miss + ' ', h('b', null, 'Source: ' + L.source), L.asOf ? ' · ' + new Date(L.asOf).toLocaleDateString(undefined, { dateStyle: 'medium' }) : L.fetchedAt ? ' · updated ' + ago(Date.parse(L.fetchedAt) / 1000) : '');
+      if (items[0]) pickRow(items[0]);
+    };
+    const NAMES = { companies: 'Companies', futures: 'Futures', spot: 'Spot trading', nodes: 'Nodes', adoption: 'Everyday use' };
+    layers.forEach(L => tabs.append(h('button', { type: 'button', role: 'tab', 'data-id': L.id, class: L.available ? '' : 'off', onclick: () => choose(L.id) }, NAMES[L.id] || L.title)));
+    show(h('h1', null, 'Bitcoin around the world'),
+      h('p', { class: 'sub' }, 'Where Bitcoin is held, traded and run, from live public data. Drag the globe to turn it, or tap a country.'),
+      tabs,
+      h('div', { class: 'world' }, h('div', { class: 'gwrap' }, canvas, info, lr.status === 'rejected' ? h('p', { class: 'sub' }, 'The map outline is not available right now, so only the countries are shown.') : null), h('div', null, list, about)));
+    choose(layers.find(l => l.id === 'companies' && l.available) ? 'companies' : layers.find(l => l.available).id);
+    G.start();
+  }
+
+  // ---------- news ----------
+  const newsList = items => h('ul', { class: 'rows news' }, items.map(it => h('li', null, h('div', null, h('a', { href: it.url, target: '_blank', rel: 'noopener noreferrer' }, h('b', null, it.title)), h('div', { class: 'sub' }, it.source + ' · ' + ago(Date.parse(it.time) / 1000))))));
+  async function newsPage(token) {
+    loading('Loading Bitcoin news…');
+    const r = await api('news', {}, 300000);
+    if (token !== route.token) return;
+    show(h('h1', null, 'Bitcoin news'), h('p', { class: 'sub' }, 'Latest headlines from ' + r.data.sources.filter(s => s.ok).map(s => s.name).join(', ') + '. Each link opens the publisher’s own page. Krutez does not write or check these stories.'), h('section', { class: 'card' }, newsList(r.data.items)));
+  }
+
   // ---------- routing ----------
   const route = { token: 0, timer: 0 };
   const go = async () => {
@@ -306,8 +420,8 @@
     const parts = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
     const [kind, id, extra] = parts;
     document.querySelectorAll('.bar nav a').forEach(a => a.removeAttribute('aria-current'));
-    const nav = document.querySelector('.bar nav a[href="#/' + (kind === 'mempool' || kind === 'tools' ? kind : '') + '"]');
-    if (nav && (!kind || kind === 'mempool' || kind === 'tools')) nav.setAttribute('aria-current', 'page');
+    const top = ['mempool', 'tools', 'world', 'news'].includes(kind) ? kind : '', nav = document.querySelector('.bar nav a[href="#/' + top + '"]');
+    if (nav && (!kind || top)) nav.setAttribute('aria-current', 'page');
     try {
       if (!kind) { document.title = 'Krutez Bitcoin explorer'; await overview(token); route.timer = setInterval(() => { if (!document.hidden && token === route.token) overview(token).catch(() => {}); }, 30000); }
       else if (kind === 'block' && id) { document.title = 'Block ' + id + ' · Krutez'; await blockPage(id, extra, token); }
@@ -315,6 +429,8 @@
       else if (kind === 'tx' && id) { document.title = 'Transaction ' + short(id) + ' · Krutez'; await txPage(id, token); }
       else if (kind === 'address' && id) { document.title = 'Address ' + short(id) + ' · Krutez'; await addressPage(id, extra, token); }
       else if (kind === 'mempool') { document.title = 'Mempool · Krutez'; await mempoolPage(token); route.timer = setInterval(() => { if (!document.hidden && token === route.token) mempoolPage(token).catch(() => {}); }, 15000); }
+      else if (kind === 'world') { document.title = 'Bitcoin around the world · Krutez'; await worldPage(token); }
+      else if (kind === 'news') { document.title = 'Bitcoin news · Krutez'; await newsPage(token); }
       else if (kind === 'tools') { document.title = 'Bitcoin tools · Krutez'; await toolsPage(token); }
       else show(h('p', { class: 'err' }, 'That page does not exist.'), h('a', { class: 'btn alt', href: '#/' }, 'Go to the overview'));
     } catch (e) { if (token === route.token) show(h('a', { class: 'back', href: '#/' }, '← Overview'), fail(e)); }
