@@ -100,3 +100,7 @@ No secrets, tokens or personal data are recorded here.
 ## Home page refresh and richer explorer overview (27 December 2026)
 - Home: news strip under the opening section (home.js, headlines only), a new "Explore Bitcoin and use everyday tools" section after "Bitcoin right now", an "Open the explorer" button, section labels, and the security audit moved next to the token. All earlier sections and text stay. home.css is a style layer on top of the original ash design, with phone rules.
 - Explorer overview: news strip, tool shortcuts, a large-transfers chart and list (same exact accounting as the home page), and a small globe that opens #/world. These parts are kept between refreshes, and the globe restarts when you come back.
+
+## Whitepaper 1.5 (27 December 2026)
+- Whitepaper: explorer in full in 6.3 (on-device checks, globe, news, status, shareable links), new 6.10 everyday tools, 6.1 twelve largest read in full, section 13 before-you-send, section 14 server lookups, on-device checks, installed app, terms and privacy, 17.1 names OpenTech Limited (no address), roadmap 2026 and 2027, appendix B, glossary, change log. Supply, allocation and vesting unchanged.
+- Home page roadmap, free plan, whitepaper summary (1.5), feed note and two FAQ answers updated to match. Tokenomics footer and creator kit feature list updated; kit and whitepaper PDF rebuilt.
