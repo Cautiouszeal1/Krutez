@@ -1,6 +1,6 @@
 // Public Bitcoin data for the Krutez dashboard. Read-only: nothing here can move coins or change an account.
 // GET /api/btc?op=health|tx|address|address-txs|network|price|whales|token
-//               |blocks|block|block-txs|block-txids|tx-hex|outspends|mempool|search|world|land|news
+//               |blocks|block|block-txs|block-txids|tx-hex|outspends|mempool|search|world|land|news|history
 // Every answer has the same shape:
 //   { ok: true, data, meta: { source, fetchedAt, cached } }
 //   { ok: false, error: { code, message } }
@@ -48,7 +48,7 @@ const tooMany = async (who, op) => {
 const send = (res, status, body) => res.status(status).json(body);
 // The source label visitors see. Provider names are not shown, except CoinGecko, whose free plan requires
 // attribution wherever its data appears, and news publishers, whose headlines are theirs.
-const LABEL = { price: 'Two independent price sources', world: 'Krutez world data. Market data provided by CoinGecko', land: 'Public-domain world map', health: 'Krutez' };
+const LABEL = { history: 'Bitcoin price history', price: 'Two independent price sources', world: 'Krutez world data. Market data provided by CoinGecko', land: 'Public-domain world map', health: 'Krutez' };
 const label = (op, src) => op === 'news' ? src : op === 'token' ? (/coingecko/i.test(src || '') ? 'Public blockchain nodes. Price data provided by CoinGecko' : 'Public blockchain nodes') : LABEL[op] || 'Bitcoin network';
 const good = (res, r, maxAge = 30, swr = maxAge, op = '') => {
   res.setHeader('Cache-Control', `public, max-age=0, s-maxage=${maxAge}, stale-while-revalidate=${swr}`);
@@ -87,6 +87,7 @@ const ops = {
   land: () => Wd.land(),
   news: () => Wd.news(),
   price: () => B.price(),
+  history: () => B.history(),
   async whales(q) {
     const min = one(q, 'minBtc', 20) || '10', s = B.toSats(min);
     if (s === null || s < 100000000n || s > 2100000000000000n) throw new B.Problem(400, 'INVALID_THRESHOLD', 'Choose a minimum between 1 and 21,000,000 BTC.');
@@ -117,10 +118,10 @@ module.exports = async (req, res) => {
     if (op !== 'token' && net && net !== 'bitcoin') return fail(res, 400, 'UNSUPPORTED_NETWORK', 'Only Bitcoin is live. Ethereum and Solana are not connected yet.');
     if (await tooMany(ip(req), op)) return fail(res, 429, 'RATE_LIMITED', 'Too many requests. Wait a minute and try again.');
     const r = await ops[op](q);
-    const ages = { whales: 30, network: 30, price: 60, world: 900, land: 604800, news: 600, health: 15, tx: 60, mempool: 10, blocks: 15, 'tx-hex': 3600, 'block-txids': 3600, 'block-txs': 300 };
+    const ages = { history: 3600, whales: 30, network: 30, price: 60, world: 900, land: 604800, news: 600, health: 15, tx: 60, mempool: 10, blocks: 15, 'tx-hex': 3600, 'block-txids': 3600, 'block-txs': 300 };
     // Live data may be served up to a few minutes old while a fresh copy is fetched in the background,
     // so visitors get an answer at once instead of waiting for the Bitcoin providers.
-    const swr = { whales: 300, network: 300, price: 300, blocks: 300, mempool: 120, news: 1800, world: 3600 };
+    const swr = { history: 21600, whales: 300, network: 300, price: 300, blocks: 300, mempool: 120, news: 1800, world: 3600 };
     return good(res, r, ages[op] || 30, swr[op] || ages[op] || 30, op);
   } catch (e) {
     if (e instanceof B.Problem) return fail(res, e.status, e.code, e.message);

@@ -71,6 +71,7 @@ const normTx = (t, tip = 0) => {
   const fee = totalIn !== null && totalIn >= totalOut ? totalIn - totalOut : (Number.isSafeInteger(t.fee) && !coinbase ? BigInt(t.fee) : null);
   const back = outputs.filter(o => o.toPayer).reduce((s, o) => s + o.valueSats, 0n);
   const largest = outputs.reduce((m, o) => o.valueSats > m ? o.valueSats : m, 0n);
+  const rbf = coinbase ? false : (t.vin || []).some(v => Number.isInteger(v.sequence) && v.sequence < 0xfffffffe);
   const st = t.status || {}, confirmed = Boolean(st.confirmed), height = confirmed && Number.isInteger(st.block_height) ? st.block_height : null;
   const vsize = Number.isFinite(t.weight) ? Math.ceil(t.weight / 4) : null;
   return {
@@ -81,7 +82,7 @@ const normTx = (t, tip = 0) => {
     outputs: outputs.map(o => ({ ...o, valueSats: str(o.valueSats) })),
     totalInSats: str(totalIn), totalOutSats: str(totalOut), feeSats: str(fee),
     returnedToSenderSats: str(back), sentToOthersSats: str(totalOut - back), largestOutputSats: str(largest),
-    vsize, feeRate: fee !== null && vsize ? Number(fee) / vsize : null
+    vsize, feeRate: fee !== null && vsize ? Number(fee) / vsize : null, rbf
   };
 };
 
@@ -163,6 +164,23 @@ const network = async () => {
   return { data: r.value, source: 'mempool.space', cached: r.cached };
 };
 
+// Bitcoin's price history in US dollars, one point per day (weekly before daily data exists), oldest first.
+// Also the provider's exchange rates for euro and pound, used to show prices in those currencies.
+const history = async () => {
+  const r = await cached('history', 6 * 3600000, async () => {
+    const j = await grab(PRIMARY + '/v1/historical-price?currency=USD', 15000);
+    const list = j && Array.isArray(j.prices) ? j.prices : null;
+    if (!list || list.length < 1000) throw new Problem(502, 'PROVIDER_ERROR', 'Price history is not available right now.');
+    const day = new Map();
+    for (const p of list) { const t = Number(p.time), v = Number(p.USD); if (!Number.isSafeInteger(t) || !(v > 0)) continue; const d = Math.floor(t / 86400); const had = day.get(d); if (!had || t < had[0]) day.set(d, [t, v]); }
+    const points = [...day.values()].sort((a, b) => a[0] - b[0]).map(([t, v]) => [Math.floor(t / 86400) * 86400, Math.round(v * 100) / 100]);
+    const x = j.exchangeRates || {}, fx = {};
+    for (const c of ['EUR', 'GBP']) { const k = Number(x['USD' + c] ?? x[c]); if (k > 0 && k < 10) fx[c] = k; }
+    return { points, fx, from: points[0][0], to: points[points.length - 1][0] };
+  });
+  return { data: r.value, source: 'mempool.space', cached: r.cached };
+};
+
 // BTC price from two independent sources. Shown with both values, so a disagreement is visible.
 const price = async () => {
   const r = await cached('price', 60000, async () => {
@@ -173,7 +191,8 @@ const price = async () => {
     const usd = list.reduce((s, x) => s + x.usd, 0) / list.length;
     return { usd: Math.round(usd * 100) / 100, sources: list, spreadPercent: list.length === 2 ? Math.abs(one - two) / usd * 100 : null, fetchedAt: new Date().toISOString() };
   });
-  return { data: r.value, source: r.value.sources.map(s => s.source).join(' + '), cached: r.cached };
+  let fx = null; try { fx = (await history()).data.fx; } catch {}
+  return { data: { ...r.value, fx }, source: r.value.sources.map(s => s.source).join(' + '), cached: r.cached };
 };
 
 // Large transactions in the newest blocks. The block list gives each transaction's total output once.
@@ -341,4 +360,4 @@ const search = async q => {
   catch { throw new Problem(400, 'UNRECOGNISED', 'That is not a transaction ID, block, height or Bitcoin address.'); }
 };
 
-module.exports = { blocks, block, blockTxs, blockTxids, txHex, outspends, mempool, search, normBlock, height, blockHash, Problem, txid, address, normTx, effect, ingest, btc, toSats, tx, addressSummary, addressTxs, network, price, whales, tipHeight, setFetch, TXID, ADDRESS };
+module.exports = { history, blocks, block, blockTxs, blockTxids, txHex, outspends, mempool, search, normBlock, height, blockHash, Problem, txid, address, normTx, effect, ingest, btc, toSats, tx, addressSummary, addressTxs, network, price, whales, tipHeight, setFetch, TXID, ADDRESS };

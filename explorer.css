@@ -106,3 +106,27 @@ table.fees th{font-size:12.5px;color:var(--mid);text-transform:uppercase;letter-
 .rank .rn{color:var(--mid);font-weight:700}.rank .rc{font-weight:700}.rank .rv{font-weight:750;white-space:nowrap}
 .rank .rb{grid-column:2/4;height:6px;background:var(--card2);border-radius:3px;overflow:hidden}.rank .rb i{display:block;height:100%;background:var(--hot);transition:width .9s cubic-bezier(.2,.8,.2,1)}
 .news a{text-decoration:none}.news a:hover b{text-decoration:underline}
+.tools{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.tool{display:block;text-decoration:none;background:var(--card);border-radius:12px;padding:16px;border-left:5px solid var(--hot)}.tool:hover{outline:2px solid var(--ink)}
+.tool b{display:block;font-size:17px;margin-bottom:4px}.tool span{color:var(--mid)}
+.row2{display:flex;gap:8px}.row2 input{flex:1;font:15px var(--mono);padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink)}
+.formgrid{display:grid;gap:12px;max-width:560px}.formgrid label{display:grid;gap:5px;font-weight:650;font-size:14px}
+.formgrid input,.formgrid select{font:inherit;padding:10px 11px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink)}
+.formgrid #ra,.formgrid #ca{font-family:var(--mono);font-size:14px}.formgrid button{justify-self:start}
+.amtin{display:flex;gap:6px}.amtin input{flex:1}
+.chunks{font-family:var(--mono);font-size:14px;overflow-wrap:anywhere}.chunks span{margin-right:5px}.chunks .hl{background:var(--hot);color:#1d1c1a;border-radius:3px;padding:0 2px}
+.pay{text-align:center;max-width:520px;margin:0 auto 14px}.pay .pager{justify-content:center}
+.qr{width:260px;height:260px;max-width:80vw;max-height:80vw;border-radius:10px;background:#fff;padding:6px;margin:8px auto;display:block}
+.big{font-size:26px;font-weight:850;margin:6px 0}
+.paystate{margin:14px 0 8px;padding:12px;border-radius:9px;font-weight:700}.paystate.wait{background:var(--warnbg);color:var(--warn)}.paystate.seen{background:var(--goodbg);color:var(--good)}.paystate.ok{background:var(--good);color:#fff}.paystate.ok a{color:#fff}
+.status.ok{border-left:5px solid var(--good)}.status.wait{border-left:5px solid var(--hot)}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.steps span{padding:5px 10px;border-radius:99px;background:var(--card2);font-size:13px;font-weight:650}.steps .on{background:var(--good);color:#fff}
+.advice{background:var(--field);border-radius:9px;padding:12px 14px;margin-top:10px}.advice h3{margin-bottom:6px}
+.warnline{color:var(--bad);font-weight:650}
+.checks{list-style:none;margin:0;padding:0}.chk{padding:10px 12px;border-radius:9px;margin:0 0 8px;background:var(--field)}
+.chk.ok b{color:var(--good)}.chk.warn b{color:var(--warn)}.chk.bad{background:var(--badbg)}.chk.bad b{color:var(--bad)}.chk div{margin-top:3px;color:var(--mid)}
+.chart{width:100%;height:auto;display:block}.chart text{font:12px "Schibsted Grotesk",system-ui,sans-serif;fill:var(--mid)}.chart .grid{stroke:var(--line);stroke-width:1;opacity:.6}
+.chart .ln{fill:none;stroke-width:2.4;stroke-linejoin:round}.chart .val{stroke:var(--ember)}.chart .inv{stroke:var(--mid);stroke-dasharray:5 4}
+.legend{font-size:13px;color:var(--mid)}.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin:0 4px 0 8px}.legend .k1{background:var(--ember)}.legend .k2{background:var(--mid)}
+.chead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.chead h2{margin:0}
+.tabs.small{margin:0}.tabs.small button{padding:6px 11px;font-size:13px}

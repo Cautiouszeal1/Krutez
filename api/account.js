@@ -73,7 +73,7 @@ const CARDS = ['watch', 'alerts', 'agents', 'ai'];
 const cards = v => (Array.isArray(v) ? v : []).filter((x, i, a) => CARDS.includes(x) && a.indexOf(x) === i);
 const time = (v, d) => ok(/^([01]\d|2[0-3]):[0-5]\d$/, v) ? v : d;
 const prefs = p => p && typeof p === 'object' ? {
-  name: str(p.name, 24), look: one(p.look, ['ash', 'paper', 'night']), size: one(p.size, ['normal', 'large']), cur: one(p.cur, ['USD', 'NGN', 'EUR', 'GBP']),
+  name: str(p.name, 24), look: one(p.look, ['ash', 'paper', 'night']), size: one(p.size, ['normal', 'large']), cur: one(p.cur, ['USD', 'EUR', 'GBP']),
   first: p.first !== false, order: cards(p.order), hide: cards(p.hide), sound: p.sound === true, quiet: p.quiet === true, qf: time(p.qf, '22:00'), qt: time(p.qt, '07:00'), min: one(p.min, [10, 1, 100, 1000])
 } : undefined;
 const clean = d => ({

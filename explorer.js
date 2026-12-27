@@ -91,6 +91,7 @@
       stat('Difficulty change', d && Number.isFinite(d.estimatedChangePercent) ? (d.estimatedChangePercent > 0 ? '+' : '') + d.estimatedChangePercent.toFixed(2) + '%' : '—', d ? 'Estimate, in ' + n(d.remainingBlocks) + ' blocks' : ''),
       stat('Next halving', n(hv.left) + ' blocks', 'At block ' + n(hv.next) + ', about ' + Math.round(hv.days).toLocaleString('en-US') + ' days')
     ));
+    const pc = h('section', { class: 'card' }, h('h2', null, 'Bitcoin price'), h('p', { class: 'loading' }, 'Loading the price history…')); kids.push(pc); priceChart(pc, token);
     const chain = h('div', { class: 'chain', 'aria-label': 'Next and newest blocks' });
     if (pool && pool.nextBlocks) pool.nextBlocks.slice(0, 3).reverse().forEach((b, i, all) => chain.append(h('a', { class: 'cube next', href: '#/mempool' },
       h('span', null, i === all.length - 1 ? 'Next block' : 'In ' + (all.length - i) + ' blocks'), h('b', null, '~' + rate(b.medianFeeRate)),
@@ -294,7 +295,7 @@
       try { const v = await getVerifier(), raw = vbox.value.replace(/\s+/g, '').toLowerCase(), c = v.tx(raw); if (!c) return result(vres, false, 'That is not a complete raw transaction.'); result(vres, true, 'Worked out on this device. Nothing was sent anywhere.', 'txid  ' + c.txid, c.segwit ? 'wtxid ' + c.wtxid : 'Legacy (no SegWit)'); vres.append(h('p', null, link('tx', c.txid, 'Look it up on the blockchain →'))); }
       catch (e) { vres.className = 'res bad'; vres.textContent = e.message; }
     } }, 'Work out the ID');
-    show(h('h1', null, 'Tools'),
+    show(h('a', { class: 'back', href: '#/tools' }, '← Tools'), h('h1', null, 'More tools'),
       h('section', { class: 'card' }, h('h2', null, 'Fee calculator'), h('div', { class: 'calc' }, h('label', null, 'Payment type', type)), custom, out),
       h('section', { class: 'card' }, h('h2', null, 'Halving countdown'), kv([['Current block', n(tip)], ['Next halving', 'Block ' + n(hv.next)], ['Blocks to go', n(hv.left)], ['Estimated date', new Date(Date.now() + hv.left * 600000).toLocaleDateString(undefined, { dateStyle: 'long' }) + ' (at 10 minutes a block)'], ['New coins per block now', Amt(hv.subsidy.toString())], ['After the halving', Amt(hv.after.toString())]])),
       h('section', { class: 'card' }, h('h2', null, 'BTC to sats'), h('div', { class: 'calc' }, h('label', null, 'Amount in BTC', conv)), convOut),
@@ -413,6 +414,254 @@
     show(h('h1', null, 'Bitcoin news'), h('p', { class: 'sub' }, 'Latest headlines from ' + r.data.sources.filter(s => s.ok).map(s => s.name).join(', ') + '. Each link opens the publisher’s own page. Krutez does not write or check these stories.'), h('section', { class: 'card' }, newsList(r.data.items)));
   }
 
+
+  // ---------- everyday tools ----------
+  const satsOf = (val, u) => { // exact satoshis from a typed amount in BTC, sats or USD (USD uses the live price)
+    const s = String(val).trim().replace(/,/g, '');
+    if (u === 'btc') { if (!/^\d{1,8}(\.\d{1,8})?$/.test(s)) return null; const [w, f = ''] = s.split('.'); return BigInt(w) * 100000000n + BigInt(f.padEnd(8, '0')); }
+    if (u === 'sats') return /^\d{1,16}$/.test(s) ? BigInt(s) : null;
+    if (u === 'usd') { if (!/^\d{1,9}(\.\d{1,2})?$/.test(s) || !price) return null; return BigInt(Math.round(Number(s) / price * 1e8)); }
+    return null;
+  };
+  const btcPlain = sats => { const v = BigInt(sats), w = v / 100000000n, f = (v % 100000000n).toString().padStart(8, '0').replace(/0+$/, ''); return w.toString() + (f ? '.' + f : ''); };
+  const amountInput = (id, def = '') => { const inp = h('input', { id, type: 'text', inputmode: 'decimal', value: def, autocomplete: 'off' }), sel = h('select', { 'aria-label': 'Unit' }, h('option', { value: 'usd' }, 'USD'), h('option', { value: 'btc' }, 'BTC'), h('option', { value: 'sats' }, 'sats')); return { inp, sel, el: h('div', { class: 'amtin' }, inp, sel), sats: () => satsOf(inp.value, sel.value) }; };
+  const shortAddr = a => { const g = a.match(/.{1,4}/g); return h('span', { class: 'chunks' }, g.map((c, i) => h('span', { class: i < 2 || i >= g.length - 2 ? 'hl' : '' }, c))); };
+  const qrImg = text => { const img = h('img', { class: 'qr', alt: 'QR code for this payment', width: 260, height: 260 }); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(window.KrutezQR.svg(text)); return img; };
+
+  async function toolsHome(token) {
+    const card = (href, title, text) => h('a', { class: 'tool', href }, h('b', null, title), h('span', null, text));
+    show(h('h1', null, 'Bitcoin tools'), h('p', { class: 'sub' }, 'Free tools that work with live Bitcoin data. Nothing is stored, and Krutez never asks for your keys or seed phrase.'),
+      h('div', { class: 'tools' },
+        card('#/track', 'Track a payment', 'Did it arrive? How many confirmations? Is it stuck, and what can you do?'),
+        card('#/request', 'Request a payment', 'Make a QR code and link for an exact amount, then watch it arrive.'),
+        card('#/check', 'Before you send', 'Check the address, amount and fee before you press send.'),
+        card('#/savings', 'Savings calculator', 'What saving a little every week or month would be worth today.'),
+        card('#/tools/fees', 'Fee calculator', 'What sending costs right now, by wallet type.'),
+        card('#/tools/more', 'More tools', 'BTC to sats, halving countdown, and a transaction ID from raw data.')));
+  }
+
+  // Track a payment: a transaction ID or an address.
+  async function trackPage(id, token) {
+    const q = h('input', { id: 'tq', value: id || '', placeholder: 'Transaction ID or Bitcoin address', autocomplete: 'off', spellcheck: 'false' });
+    const out = h('div', { 'aria-live': 'polite' });
+    const form = h('form', { class: 'row2', onsubmit: e => { e.preventDefault(); const v = q.value.trim(); if (v) location.hash = '#/track/' + encodeURIComponent(v); } }, q, h('button', null, 'Track'));
+    show(h('a', { class: 'back', href: '#/tools' }, '← Tools'), h('h1', null, 'Track a payment'), h('p', { class: 'sub' }, 'Paste the transaction ID from the sender, or your own address. The page checks again every 30 seconds.'), h('section', { class: 'card' }, form), out);
+    if (!id) return;
+    const run = async () => {
+      if (token !== route.token) return;
+      try {
+        if (/^[0-9a-f]{64}$/i.test(id)) await trackTx(id.toLowerCase(), out, token); else await trackAddr(id, out, token);
+      } catch (e) { if (token === route.token) out.replaceChildren(fail(e)); }
+    };
+    await run(); route.timer = setInterval(() => { if (!document.hidden) run(); }, 30000);
+  }
+  async function trackTx(id, out, token) {
+    const [r, m] = await Promise.all([api('tx', { txid: id }, 20000), api('mempool', {}, 15000).catch(() => null)]);
+    if (token !== route.token) return;
+    const t = r.data, pool = m && m.data, kids = [];
+    if (t.confirmed) {
+      const c = t.confirmations, steps = [1, 3, 6];
+      kids.push(h('section', { class: 'card status ok' }, h('h2', null, c >= 6 ? '✓ Confirmed, and settled' : '✓ Confirmed'), h('p', null, n(c) + (c === 1 ? ' confirmation' : ' confirmations') + ' · in block ' + n(t.blockHeight) + ' · ' + ago(t.blockTime)),
+        h('div', { class: 'steps' }, steps.map(s => h('span', { class: c >= s ? 'on' : '' }, s + (s === 1 ? ' confirmation' : ' confirmations')))),
+        h('p', { class: 'sub' }, 'Each new block adds a confirmation, about every 10 minutes. Many services treat 1 confirmation as enough for small amounts and wait for 3 to 6 for large ones.')));
+    } else {
+      const r8 = t.feeRate, blocks = pool && pool.nextBlocks || [], fees = pool && pool.fees;
+      let at = -1; for (let i = 0; i < blocks.length; i++) if (blocks[i].feeRange && r8 >= blocks[i].feeRange[0]) { at = i; break; }
+      const mins = at >= 0 ? (at + 1) * 10 : null;
+      const kidsA = [h('h2', null, '⏳ Sent, waiting for its first confirmation'), h('p', null, 'Seen by the network. Fee rate: ', h('b', null, rate(r8)), t.feeSats ? ' (' + amt(t.feeSats) + ')' : '')];
+      if (at >= 0) kidsA.push(h('p', null, 'Estimate: ', h('b', null, at === 0 ? 'in the next block, about 10 minutes' : 'in about ' + (at + 1) + ' blocks, roughly ' + mins + ' minutes'), '. Estimates change as new transactions arrive.'));
+      else kidsA.push(h('p', null, h('b', null, 'Its fee is lower than everything miners are likely to pick soon.'), ' It may wait hours or days, until the queue empties. Most nodes drop a transaction that has waited about two weeks; the coins then stay with the sender.'));
+      if (at < 0 || at > 2) {
+        const target = fees ? fees.halfHour : null;
+        kidsA.push(h('div', { class: 'advice' }, h('h3', null, 'How to speed it up'),
+          t.rbf ? h('p', null, h('b', null, 'The sender can replace it with a higher fee.'), ' This transaction allows it (replace-by-fee). In their wallet, look for "Speed up" or "Bump fee"', target ? ' and choose about ' + rate(target) + '.' : '.') : h('p', null, 'This transaction does not allow the sender to replace it with a higher fee.'),
+          h('p', null, h('b', null, 'The receiver can pull it through'), ' by spending the coins they are receiving with a high fee (called child-pays-for-parent), if their wallet supports it.'),
+          h('p', { class: 'warnline' }, 'Nobody can speed it up for a payment by message. Anyone offering that is running a scam.')));
+      }
+      kids.push(h('section', { class: 'card status wait' }, kidsA));
+    }
+    kids.push(h('section', { class: 'card' }, h('h3', null, 'Payment'), kv([['Transaction', link('tx', t.txid, h('span', { class: 'id' }, short(t.txid)))], ['Total sent out', Amt(t.totalOutSats)], !t.coinbase && ['To other addresses', h('span', null, 'Up to ', Amt(t.sentToOthersSats))], ['Outputs', t.outputs.map(o => h('div', null, o.address ? h('span', { class: 'mono' }, o.address) : 'No address', ' · ', Amt(o.valueSats), o.toPayer ? ' (change)' : ''))]]), h('p', { class: 'sub' }, 'Last checked ' + new Date().toLocaleTimeString() + '.')));
+    out.replaceChildren(...kids);
+  }
+  async function trackAddr(a, out, token) {
+    const [s, x] = await Promise.all([api('address', { address: a }, 20000), api('address-txs', { address: a }, 20000)]);
+    if (token !== route.token) return;
+    const inc = x.data.items.filter(t => BigInt(t.receivedSats || '0') > 0n).slice(0, 8);
+    out.replaceChildren(h('section', { class: 'card' }, h('h2', null, 'Payments to this address'), h('p', null, h('span', { class: 'mono' }, s.data.address)),
+      h('p', null, 'Balance ', Amt(s.data.balanceSats), BigInt(s.data.pendingChangeSats) > 0n ? h('span', null, ' · ', Amt(s.data.pendingChangeSats), ' waiting to confirm') : ''),
+      inc.length ? h('ul', { class: 'rows' }, inc.map(t => h('li', null, h('div', null, h('b', null, '+', Amt(t.receivedSats)), h('div', { class: 'sub' }, t.confirmed ? '✓ ' + n(t.confirmations) + ' confirmations · ' + when(t.blockTime) : '⏳ Waiting to confirm')), h('a', { class: 'btn alt', href: '#/track/' + t.txid }, 'Track')))) : h('p', { class: 'empty' }, 'No payments received yet.'),
+      h('p', { class: 'sub' }, 'Last checked ' + new Date().toLocaleTimeString() + '. Shows the newest 25 transactions.')));
+  }
+
+  // Request a payment: a standard bitcoin: link (BIP 21) and QR code, made on this device.
+  const bip21 = (addr, sats, label, msg) => { const q = []; if (sats) q.push('amount=' + btcPlain(sats)); if (label) q.push('label=' + encodeURIComponent(label)); if (msg) q.push('message=' + encodeURIComponent(msg)); return 'bitcoin:' + addr + (q.length ? '?' + q.join('&') : ''); };
+  async function requestPage(token) {
+    if (!price) await tick();
+    const addr = h('input', { id: 'ra', placeholder: 'Your Bitcoin address (bc1…, 1… or 3…)', autocomplete: 'off', spellcheck: 'false' });
+    const am = amountInput('ram', ''), label = h('input', { id: 'rl', maxlength: 40, placeholder: 'For example: Invoice 42' });
+    const out = h('div', { 'aria-live': 'polite' });
+    const make = async e => {
+      e.preventDefault(); out.replaceChildren(h('p', { class: 'loading' }, 'Checking the address…'));
+      try {
+        const r = await api('search', { q: addr.value.trim() });
+        if (r.data.type !== 'address') throw new Error('That is not a Bitcoin address. Paste the receive address from your own wallet.');
+        const sats = am.inp.value.trim() ? am.sats() : null;
+        if (am.inp.value.trim() && (sats === null || sats <= 0n)) throw new Error(am.sel.value === 'usd' && !price ? 'The live price is not available, so enter the amount in BTC or sats.' : 'Type the amount as a number, for example 25 or 0.0005.');
+        if (sats !== null && sats < 546n) throw new Error('That is below 546 sats, which most wallets will not send.');
+        location.hash = '#/pay/' + r.data.id + '/' + (sats ? btcPlain(sats) : '0') + (label.value.trim() ? '/' + encodeURIComponent(label.value.trim().slice(0, 40)) : '');
+      } catch (err) { out.replaceChildren(fail(err)); }
+    };
+    show(h('a', { class: 'back', href: '#/tools' }, '← Tools'), h('h1', null, 'Request a payment'), h('p', { class: 'sub' }, 'Make a QR code and a link for an exact amount. The payer scans it with any Bitcoin wallet. Use a receive address from a wallet you control.'),
+      h('section', { class: 'card' }, h('form', { class: 'formgrid', onsubmit: make }, h('label', null, 'Your Bitcoin address', addr), h('label', null, 'Amount (optional)', am.el), h('label', null, 'Note for the payer (optional)', label), h('button', null, 'Make the QR code')), h('p', { class: 'sub' }, 'Amounts in USD are turned into BTC at the live price when you press the button.')), out);
+  }
+  async function payPage(addr, btcAmt, label, token) {
+    const valid = await api('search', { q: addr }).catch(() => null);
+    if (token !== route.token) return;
+    if (!valid || valid.data.type !== 'address') return show(fail(new Error('This payment link has an address that is not valid.')));
+    const sats = btcAmt && btcAmt !== '0' ? satsOf(btcAmt, 'btc') : null, lbl = label ? decodeURIComponent(label).slice(0, 40) : '';
+    const uri = bip21(valid.data.id, sats, lbl), page = location.origin + '/explorer#/pay/' + valid.data.id + '/' + (sats ? btcPlain(sats) : '0') + (lbl ? '/' + encodeURIComponent(lbl) : '');
+    const state = h('div', { class: 'paystate wait', 'aria-live': 'polite' }, '⏳ Waiting for the payment…');
+    const opened = Date.now() / 1000 - 3600;
+    show(h('section', { class: 'card pay' }, h('h1', null, lbl || 'Bitcoin payment'), sats ? h('p', { class: 'big' }, btcPlain(sats) + ' BTC', price ? h('span', { class: 'sub' }, ' ≈ $' + (Number(sats) / 1e8 * price).toLocaleString('en-US', { maximumFractionDigits: 2 })) : '') : h('p', { class: 'sub' }, 'Any amount'),
+      qrImg(uri), h('p', null, shortAddr(valid.data.id)),
+      h('div', { class: 'pager' }, copy(valid.data.id), h('button', { type: 'button', class: 'alt', onclick: async e => { try { await navigator.clipboard.writeText(uri); e.target.textContent = 'Copied'; } catch {} } }, 'Copy payment link'), h('button', { type: 'button', class: 'alt', onclick: async e => { try { if (navigator.share) await navigator.share({ title: lbl || 'Bitcoin payment', url: page }); else { await navigator.clipboard.writeText(page); e.target.textContent = 'Page link copied'; } } catch {} } }, 'Share this page')),
+      state, h('p', { class: 'sub' }, 'Check the address on the payer’s screen matches, especially the highlighted start and end. This page watches the address and updates by itself.')));
+    const check = async () => {
+      if (token !== route.token) return;
+      try {
+        const x = await api('address-txs', { address: valid.data.id }, 15000);
+        const hit = x.data.items.find(t => (!t.confirmed || t.blockTime >= opened) && BigInt(t.receivedSats || '0') > 0n && (!sats || BigInt(t.receivedSats) >= sats));
+        if (!hit) return;
+        state.className = 'paystate ' + (hit.confirmed ? 'ok' : 'seen');
+        state.replaceChildren(hit.confirmed ? '✓ Paid and confirmed: ' : '✓ Payment seen, waiting to confirm: ', Amt(hit.receivedSats), ' ', link('tx', hit.txid, 'View'));
+      } catch {}
+    };
+    await check(); route.timer = setInterval(() => { if (!document.hidden) check(); }, 20000);
+  }
+
+  // Before you send: catches the costly mistakes.
+  async function checkPage(token) {
+    if (!net || !price) await tick();
+    const addr = h('input', { id: 'ca', placeholder: 'Address you are sending to', autocomplete: 'off', spellcheck: 'false' }), am = amountInput('cam', '');
+    const speed = h('select', { id: 'cs' }, h('option', { value: 'fastest' }, 'Next block'), h('option', { value: 'halfHour', selected: true }, 'About 30 minutes'), h('option', { value: 'hour' }, 'About 1 hour'), h('option', { value: 'economy' }, 'No hurry'));
+    const out = h('div', { 'aria-live': 'polite' });
+    const item = (kind, title, text) => h('li', { class: 'chk ' + kind }, h('b', null, (kind === 'ok' ? '✓ ' : kind === 'bad' ? '✗ ' : '⚠ ') + title), text ? h('div', null, text) : null);
+    const run = async e => {
+      e.preventDefault(); const a = addr.value.trim(), list = []; out.replaceChildren(h('p', { class: 'loading' }, 'Checking…'));
+      if (/^ln(bc|tb)/i.test(a)) list.push(item('bad', 'This is a Lightning invoice, not a Bitcoin address', 'Pay it from a wallet that supports Lightning. Sending on-chain to it is not possible.'));
+      else if (/^0x[0-9a-f]{40}$/i.test(a)) list.push(item('bad', 'This is an Ethereum-style address', 'Bitcoin sent here would be lost. Ask for a Bitcoin address.'));
+      else if (/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a)) list.push(item('bad', 'This looks like a Tron address (often used for USDT)', 'Bitcoin sent here would be lost. Ask for a Bitcoin address.'));
+      else if (/^(tb1|bcrt1|[mn2][1-9A-HJ-NP-Za-km-z]{25,34}$)/.test(a)) list.push(item('bad', 'This is a test-network address', 'Real bitcoin cannot be sent to it.'));
+      let ok = false;
+      if (!list.length) {
+        try { const r = await api('search', { q: a }); ok = r.data.type === 'address'; if (!ok) list.push(item('bad', 'That is not a Bitcoin address', 'It looks like a ' + (r.data.type === 'tx' ? 'transaction ID' : 'block') + '.')); }
+        catch { list.push(item('bad', 'That is not a valid Bitcoin address', 'Check it is copied in full. One wrong character makes the built-in check fail, which protects you from typos.')); }
+      }
+      if (ok) {
+        list.push(item('ok', 'Valid Bitcoin address', h('span', null, 'Its built-in checksum is correct. ', /^bc1p/i.test(a) ? 'It is a Taproot address (bc1p); most current wallets can send to it.' : /^bc1q/i.test(a) ? 'It is a SegWit address (bc1q).' : /^3/.test(a) ? 'It is a script address (3…).' : 'It is a legacy address (1…).')));
+        list.push(item('warn', 'Compare it with the address you were given', h('span', null, 'Some malware swaps copied addresses. Check the start and the end match: ', shortAddr(/^bc1/i.test(a) ? a.toLowerCase() : a))));
+        const [info, shield] = await Promise.all([api('address', { address: a }, 20000).catch(() => null), fetch('/api/shield', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ addresses: [a] }) }).then(r => r.json()).catch(() => null)]);
+        if (shield && shield.addresses) list.push(shield.addresses.bad.length ? item('bad', 'This address is on a public sanctions list', 'Do not send. Sending to it may be illegal where you live.') : item('ok', 'Not on the public sanctions list', 'Checked against ' + n(shield.addresses.size) + ' listed addresses. This does not prove the receiver is honest.'));
+        if (info) list.push(info.data.confirmedTxCount + info.data.pendingTxCount === 0 ? item('ok', 'A fresh address', 'It has never been used. That is normal for a new receive address.') : item('warn', 'This address has been used before', n(info.data.confirmedTxCount + info.data.pendingTxCount) + ' transactions so far. Fine if you expected that; if someone says it is brand new, ask why.'));
+      }
+      const sats = am.inp.value.trim() ? am.sats() : null;
+      if (am.inp.value.trim() && sats === null) list.push(item('bad', 'The amount could not be read', 'Type a number, for example 25 or 0.0005.'));
+      if (sats !== null) {
+        const f = net && net.fees ? net.fees[speed.value] : null, fee = f ? BigInt(Math.ceil(f * 141)) : null;
+        if (sats < 546n) list.push(item('bad', 'The amount is too small to send', 'Below 546 sats most wallets and nodes refuse it.'));
+        else list.push(item('ok', 'Amount: ' + btcPlain(sats) + ' BTC', price ? '≈ $' + (Number(sats) / 1e8 * price).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' at the live price.' : ''));
+        if (fee !== null && sats >= 546n) { const pct = Number(fee) / Number(sats) * 100; list.push(item(pct > 5 ? 'warn' : 'ok', 'Fee: about ' + btcPlain(fee) + ' BTC (' + rate(f) + ')', (price ? '≈ $' + (Number(fee) / 1e8 * price).toFixed(2) + ', ' : '') + pct.toFixed(pct < 1 ? 2 : 1) + '% of the amount, for a simple payment. ' + (pct > 5 ? 'That is a large share. Waiting for a lower fee, or sending more at once, costs less.' : ''))); }
+        if (price && Number(sats) / 1e8 * price >= 1000) list.push(item('warn', 'A large amount', 'If this is the first payment to this address, send a small test first and ask the receiver to confirm it arrived.'));
+      }
+      list.push(item('warn', 'Bitcoin payments cannot be reversed', 'Nobody, including Krutez, can undo a payment or get it back for you. Be wary of anyone who rushes you.'));
+      const bad = list.some(x => x.classList.contains('bad'));
+      out.replaceChildren(h('section', { class: 'card' }, h('h2', null, bad ? 'Stop and fix the problems below' : 'Ready, with the notes below'), h('ul', { class: 'checks' }, list)));
+    };
+    show(h('a', { class: 'back', href: '#/tools' }, '← Tools'), h('h1', null, 'Before you send'), h('p', { class: 'sub' }, 'Paste the address and amount from your wallet. Krutez checks for the mistakes that cost people money. Nothing is sent anywhere, and nothing is stored.'),
+      h('section', { class: 'card' }, h('form', { class: 'formgrid', onsubmit: run }, h('label', null, 'Sending to', addr), h('label', null, 'Amount', am.el), h('label', null, 'Speed', speed), h('button', null, 'Check'))), out);
+  }
+
+  // Savings calculator: real daily prices, whole satoshis.
+  const priceAt = (P, t) => { let lo = 0, hi = P.length - 1; if (t < P[0][0]) return null; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (P[mid][0] <= t) lo = mid; else hi = mid - 1; } return P[lo][1]; };
+  const lineChart = (series, opts = {}) => {
+    const W = 900, H = 330, L = 62, B = 28, T = 12, R = 12, all = series.flatMap(s => s.points), xs = all.map(p => p[0]), ys = all.map(p => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), log = opts.log, f = v => log ? Math.log10(Math.max(v, 1e-3)) : v, y0 = log ? f(Math.min(...ys)) : 0, y1 = f(Math.max(...ys)) || 1;
+    const X = t => L + (t - x0) / Math.max(1, x1 - x0) * (W - L - R), Y = v => H - B - (f(v) - y0) / Math.max(1e-9, y1 - y0) * (H - B - T);
+    const ns = 'http://www.w3.org/2000/svg', el = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+    const svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'chart', role: 'img', 'aria-label': opts.label || 'Chart' });
+    const ticks = log ? [] : [0, .25, .5, .75, 1].map(k => (Math.max(...ys)) * k);
+    if (log) { for (let p = Math.floor(y0); p <= Math.ceil(y1); p++) ticks.push(Math.pow(10, p)); }
+    ticks.forEach(v => { const y = Y(v); if (y < T - 1 || y > H - B + 1) return; svg.append(el('line', { x1: L, x2: W - R, y1: y, y2: y, class: 'grid' })); const tx = el('text', { x: L - 6, y: y + 4, 'text-anchor': 'end' }); tx.textContent = '$' + (v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + 'M' : v >= 1e3 ? Math.round(v / 1e3).toLocaleString('en-US') + 'k' : v >= 1 ? Math.round(v) : v.toFixed(2)); svg.append(tx); });
+    const yrs = new Date(x0 * 1000).getUTCFullYear(), yre = new Date(x1 * 1000).getUTCFullYear(), step = Math.max(1, Math.ceil((yre - yrs + 1) / 7));
+    if (x1 - x0 > 86400 * 400) for (let y = yrs + 1; y <= yre; y += step) { const t = Date.UTC(y, 0, 1) / 1000, tx = el('text', { x: X(t), y: H - 6, 'text-anchor': 'middle' }); tx.textContent = y; svg.append(tx); }
+    else [x0, (x0 + x1) / 2, x1].forEach((t, i) => { const tx = el('text', { x: X(t), y: H - 6, 'text-anchor': i === 0 ? 'start' : i === 2 ? 'end' : 'middle' }); tx.textContent = new Date(t * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); svg.append(tx); });
+    series.forEach(s => { const d = s.points.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(''); svg.append(el('path', { d, class: 'ln ' + (s.cls || '') })); });
+    return svg;
+  };
+  async function savingsPage(token) {
+    loading('Loading the price history…');
+    const [hr, pr] = await Promise.all([api('history', {}, 3600000), api('price', {}, 60000).catch(() => null)]);
+    if (token !== route.token) return;
+    const P = hr.data.points, now = pr && pr.data.usd > 0 ? pr.data.usd : P[P.length - 1][1];
+    const amtIn = h('input', { type: 'text', inputmode: 'decimal', value: '25', id: 'sa' }), freq = h('select', { id: 'sf' }, h('option', { value: 'w' }, 'every week'), h('option', { value: 'm', selected: true }, 'every month'));
+    const first = new Date(P[0][0] * 1000).toISOString().slice(0, 10), start = h('input', { type: 'date', id: 'sd', min: first, max: new Date().toISOString().slice(0, 10), value: new Date(Date.now() - 4 * 365.25 * 864e5).toISOString().slice(0, 10) });
+    const out = h('div', { 'aria-live': 'polite' });
+    const calc = () => {
+      const a = Number(amtIn.value.replace(/,/g, '')), t0 = Date.parse(start.value) / 1000;
+      if (!(a > 0 && a <= 1e7) || !Number.isFinite(t0)) { out.replaceChildren(h('p', { class: 'err' }, 'Type an amount and a start date.')); return; }
+      let sats = 0n, spent = 0, buys = 0; const val = [], inv = [];
+      const d = new Date(Math.max(t0, P[0][0]) * 1000), end = Date.now() / 1000;
+      while (d.getTime() / 1000 <= end) {
+        const t = d.getTime() / 1000, p = priceAt(P, t);
+        if (p) { sats += BigInt(Math.floor(a / p * 1e8)); spent += a; buys++; val.push([t, Number(sats) / 1e8 * p]); inv.push([t, spent]); }
+        if (freq.value === 'w') d.setUTCDate(d.getUTCDate() + 7); else d.setUTCMonth(d.getUTCMonth() + 1);
+      }
+      if (!buys) { out.replaceChildren(h('p', { class: 'err' }, 'Pick an earlier start date.')); return; }
+      const worth = Number(sats) / 1e8 * now, gain = (worth - spent) / spent * 100;
+      const lumpP = priceAt(P, Math.max(t0, P[0][0])), lump = spent / lumpP * now;
+      val.push([end, worth]); inv.push([end, spent]);
+      out.replaceChildren(h('div', { class: 'grid' }, stat('You would have put in', '$' + Math.round(spent).toLocaleString('en-US'), buys + ' buys of $' + a.toLocaleString('en-US')), stat('Bitcoin bought', btcPlain(sats) + ' BTC', n(sats) + ' sats'), stat('Worth today', '$' + Math.round(worth).toLocaleString('en-US'), 'At $' + Math.round(now).toLocaleString('en-US') + ' per BTC'), stat(gain >= 0 ? 'Gain' : 'Loss', (gain >= 0 ? '+' : '') + gain.toFixed(gain > 1000 ? 0 : 1) + '%', (gain >= 0 ? '+$' : '-$') + Math.abs(Math.round(worth - spent)).toLocaleString('en-US'))),
+        h('section', { class: 'card' }, h('h2', null, 'Value over time'), h('p', { class: 'legend' }, h('i', { class: 'k1' }), ' Worth of your bitcoin  ', h('i', { class: 'k2' }), ' Money put in'), lineChart([{ points: inv, cls: 'inv' }, { points: val, cls: 'val' }], { label: 'Value of savings compared with money put in' }),
+          h('p', { class: 'sub' }, 'Putting the whole $' + Math.round(spent).toLocaleString('en-US') + ' in on the first day instead would be worth about $' + Math.round(lump).toLocaleString('en-US') + ' today.'),
+          h('p', { class: 'sub' }, 'Uses the Bitcoin price on each buy date (daily prices; weekly before mid-2013). Fees and taxes are left out. Past prices do not predict future ones. Not financial advice.')));
+    };
+    [amtIn, freq, start].forEach(e => e.addEventListener('input', calc));
+    show(h('a', { class: 'back', href: '#/tools' }, '← Tools'), h('h1', null, 'Savings calculator'), h('p', { class: 'sub' }, 'What buying a fixed amount of Bitcoin on a schedule would be worth today, using real past prices.'),
+      h('section', { class: 'card' }, h('div', { class: 'calc' }, h('label', null, 'Amount in USD', amtIn), h('label', null, 'How often', freq), h('label', null, 'Starting from', start))), out);
+    calc();
+  }
+
+  // Price chart for the overview.
+  const priceChart = async (box, token) => {
+    try {
+      const r = await api('history', {}, 3600000); if (token !== route.token) return;
+      const P = r.data.points, ranges = [['1M', 31], ['1Y', 366], ['5Y', 1827], ['All', 0]];
+      const body = h('div'), tabs = h('div', { class: 'tabs small' });
+      const draw = (days, btn) => {
+        tabs.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b === btn)));
+        const from = days ? Date.now() / 1000 - days * 86400 : 0, pts = P.filter(p => p[0] >= from);
+        if (price) pts.push([Date.now() / 1000, price]);
+        const a = pts[0][1], z = pts[pts.length - 1][1], ch = (z - a) / a * 100;
+        body.replaceChildren(h('p', null, h('b', null, '$' + Math.round(z).toLocaleString('en-US')), ' ', h('span', { class: 'tag ' + (ch >= 0 ? 'ok' : 'bad') }, (ch >= 0 ? '+' : '') + ch.toFixed(Math.abs(ch) >= 1000 ? 0 : 1) + '%'), h('span', { class: 'sub' }, ' over this period')), lineChart([{ points: pts, cls: 'val' }], { log: !days || days > 1000, label: 'Bitcoin price in US dollars' }), !days || days > 1000 ? h('p', { class: 'sub' }, 'Shown on a log scale, so each step up is ten times the price.') : null);
+      };
+      ranges.forEach(([l, d], i) => { const b = h('button', { type: 'button', onclick: () => draw(d, b) }, l); tabs.append(b); if (i === 1) setTimeout(() => draw(d, b)); });
+      box.replaceChildren(h('div', { class: 'chead' }, h('h2', null, 'Bitcoin price'), tabs), body);
+    } catch (e) { box.replaceChildren(h('h2', null, 'Bitcoin price'), fail(e)); }
+  };
+
+  // Status of each live data feed, timed from this browser.
+  async function statusPage(token) {
+    const rows = [['Bitcoin network', 'network'], ['Price', 'price'], ['Newest blocks', 'blocks'], ['Mempool', 'mempool'], ['Large transfers', 'whales', { minBtc: '10', blocks: '1' }], ['Price history', 'history'], ['World data', 'world'], ['News', 'news']];
+    const list = h('ul', { class: 'rows' });
+    show(h('h1', null, 'Status'), h('p', { class: 'sub' }, 'Each live data feed, checked from your browser just now.'), h('section', { class: 'card' }, list));
+    for (const [name, op, q] of rows) {
+      const li = h('li', null, h('b', null, name), h('span', { class: 'tag' }, 'Checking…')); list.append(li);
+      const t0 = performance.now();
+      try { await fetch('/api/btc?' + new URLSearchParams({ op, ...(q || {}) })).then(async r => { const j = await r.json(); if (!j.ok) throw new Error(j.error && j.error.message); if (op === 'world' && !j.data.layers.every(l => l.available)) throw new Error('Some layers are not available'); }); const ms = Math.round(performance.now() - t0); if (token !== route.token) return; li.lastChild.className = 'tag ' + (ms < 1500 ? 'ok' : 'wait'); li.lastChild.textContent = (ms < 1500 ? 'Working' : 'Slow') + ' · ' + ms + ' ms'; }
+      catch (e) { if (token !== route.token) return; li.lastChild.className = 'tag bad'; li.lastChild.textContent = 'Problem: ' + (e.message || 'no answer'); }
+    }
+  }
+
   // ---------- routing ----------
   const route = { token: 0, timer: 0 };
   const go = async () => {
@@ -420,7 +669,7 @@
     const parts = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
     const [kind, id, extra] = parts;
     document.querySelectorAll('.bar nav a').forEach(a => a.removeAttribute('aria-current'));
-    const top = ['mempool', 'tools', 'world', 'news'].includes(kind) ? kind : '', nav = document.querySelector('.bar nav a[href="#/' + top + '"]');
+    const top = ['mempool', 'tools', 'world', 'news'].includes(kind) ? kind : ['track', 'request', 'pay', 'check', 'savings'].includes(kind) ? 'tools' : '', nav = document.querySelector('.bar nav a[href="#/' + top + '"]');
     if (nav && (!kind || top)) nav.setAttribute('aria-current', 'page');
     try {
       if (!kind) { document.title = 'Krutez Bitcoin explorer'; await overview(token); route.timer = setInterval(() => { if (!document.hidden && token === route.token) overview(token).catch(() => {}); }, 30000); }
@@ -431,7 +680,14 @@
       else if (kind === 'mempool') { document.title = 'Mempool · Krutez'; await mempoolPage(token); route.timer = setInterval(() => { if (!document.hidden && token === route.token) mempoolPage(token).catch(() => {}); }, 15000); }
       else if (kind === 'world') { document.title = 'Bitcoin around the world · Krutez'; await worldPage(token); }
       else if (kind === 'news') { document.title = 'Bitcoin news · Krutez'; await newsPage(token); }
-      else if (kind === 'tools') { document.title = 'Bitcoin tools · Krutez'; await toolsPage(token); }
+      else if (kind === 'tools' && (id === 'fees' || id === 'more')) { document.title = 'Bitcoin tools · Krutez'; await toolsPage(token); }
+      else if (kind === 'tools') { document.title = 'Bitcoin tools · Krutez'; await toolsHome(token); }
+      else if (kind === 'track') { document.title = 'Track a payment · Krutez'; await trackPage(id, token); }
+      else if (kind === 'request') { document.title = 'Request a payment · Krutez'; await requestPage(token); }
+      else if (kind === 'pay' && id) { document.title = 'Bitcoin payment · Krutez'; await payPage(id, extra, parts[3], token); }
+      else if (kind === 'check') { document.title = 'Before you send · Krutez'; await checkPage(token); }
+      else if (kind === 'savings') { document.title = 'Savings calculator · Krutez'; await savingsPage(token); }
+      else if (kind === 'status') { document.title = 'Status · Krutez'; await statusPage(token); }
       else show(h('p', { class: 'err' }, 'That page does not exist.'), h('a', { class: 'btn alt', href: '#/' }, 'Go to the overview'));
     } catch (e) { if (token === route.token) show(h('a', { class: 'back', href: '#/' }, '← Overview'), fail(e)); }
     if (token === route.token && kind) main.focus({ preventScroll: true });

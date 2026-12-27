@@ -11,6 +11,7 @@ node tokens.js
 node explorer.js
 node world.js
 node verify.js
+if python3 -c "import cv2" 2>/dev/null; then python3 qr.py; fi
 node btclimit.js
 node rules.js
 node signatures.js

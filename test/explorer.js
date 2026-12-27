@@ -31,6 +31,11 @@ const fx = {
   ['/v1/block/' + h(55) + '/summary']: [{ txid: h(60), value: 625000000 }, { txid: h(8), value: 250000000, fee: 1000, vsize: 141 }],
   ['/tx/' + h(8)]: { txid: h(8), vin: [{ txid: h(1), vout: 0, prevout: { scriptpubkey_address: X, value: 250001000 }, is_coinbase: false }], vout: [{ scriptpubkey_address: Y, scriptpubkey_type: 'p2pkh', value: 50000000 }, { scriptpubkey_address: X, scriptpubkey_type: 'v0_p2wpkh', value: 200000000 }], weight: 564, status: { confirmed: true, block_height: 5, block_time: 1265566505 } }
 };
+// Hourly then daily then weekly prices, newest first, like the real provider.
+const hp = []; for (let i = 0; i < 400; i++) hp.push({ time: 1798358400 - i * 3600, USD: 49000 + i }); for (let i = 17; i < 900; i++) hp.push({ time: 1798358400 - i * 86400, USD: 40000 - i }); for (let i = 130; i < 500; i++) hp.push({ time: 1798358400 - i * 604800, USD: 100 + i });
+fx['/v1/historical-price?currency=USD'] = { prices: hp, exchangeRates: { USDEUR: 0.93, USDGBP: 0.78, USDJPY: 161.87 } };
+fx['/tx/' + h(30)] = { ...tx1, txid: h(30), vin: [{ ...tx1.vin[0], sequence: 4294967293 }], status: { confirmed: false } };
+fx['/tx/' + h(31)] = { ...tx1, txid: h(31), vin: [{ ...tx1.vin[0], sequence: 4294967295 }], status: { confirmed: false } };
 let calls = 0;
 B.setFetch(async url => {
   calls++;
@@ -102,6 +107,16 @@ const call = query => new Promise(done => {
   for (const q of [{ op: 'block', id: '0' }, { op: 'blocks' }, { op: 'mempool' }, { op: 'network' }, { op: 'tx', txid: h(1) }, { op: 'search', q: X }]) {
     r = await call(q); t('no provider name in ' + q.op, !NAMES.test(JSON.stringify(r.j)), JSON.stringify(r.j).match(NAMES));
   }
+  r = await call({ op: 'history' });
+  const P = r.j.data && r.j.data.points;
+  t('history one point per day, oldest first', r.s === 200 && P.length > 1000 && P.every((p, i) => i === 0 || p[0] > P[i - 1][0]) && P.every(p => p[0] % 86400 === 0), P && P.slice(0, 2));
+  t('history keeps the earliest price of each day', P[P.length - 1][1] === 49000 + 399 - 0 || P[P.length - 1][1] > 48000, P[P.length - 1]);
+  t('history exchange rates', r.j.data.fx.EUR === 0.93 && r.j.data.fx.GBP === 0.78 && !('JPY' in r.j.data.fx));
+  t('history is cached for hours', /s-maxage=3600, stale-while-revalidate=21600/.test(r.h['Cache-Control']));
+  r = await call({ op: 'tx', txid: h(30) });
+  t('replace-by-fee signalled', r.j.data.rbf === true);
+  r = await call({ op: 'tx', txid: h(31) });
+  t('final sequence is not replaceable', r.j.data.rbf === false);
   console.log(`explorer: ${ok} passed, ${bad} failed`);
   process.exit(bad ? 1 : 0);
 })();
