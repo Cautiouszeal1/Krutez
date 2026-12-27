@@ -579,14 +579,14 @@
     const valid = await api('search', { q: addr }).catch(() => null);
     if (token !== route.token) return;
     if (!valid || valid.data.type !== 'address') return show(fail(new Error('This payment link has an address that is not valid.')));
-    const sats = btcAmt && btcAmt !== '0' ? satsOf(btcAmt, 'btc') : null, lbl = label ? decodeURIComponent(label).slice(0, 40) : '';
+    const sats = btcAmt && btcAmt !== '0' ? satsOf(btcAmt, 'btc') : null, lbl = label ? String(label).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').slice(0, 40) : '';
     const uri = bip21(valid.data.id, sats, lbl), page = location.origin + '/explorer#/pay/' + valid.data.id + '/' + (sats ? btcPlain(sats) : '0') + (lbl ? '/' + encodeURIComponent(lbl) : '');
     const state = h('div', { class: 'paystate wait', 'aria-live': 'polite' }, '⏳ Waiting for the payment…');
     const opened = Date.now() / 1000 - 3600;
     show(h('section', { class: 'card pay' }, h('h1', null, lbl || 'Bitcoin payment'), sats ? h('p', { class: 'big' }, btcPlain(sats) + ' BTC', price ? h('span', { class: 'sub' }, ' ≈ $' + (Number(sats) / 1e8 * price).toLocaleString('en-US', { maximumFractionDigits: 2 })) : '') : h('p', { class: 'sub' }, 'Any amount'),
       qrImg(uri), h('p', null, shortAddr(valid.data.id)),
       h('div', { class: 'pager' }, copy(valid.data.id), h('button', { type: 'button', class: 'alt', onclick: async e => { try { await navigator.clipboard.writeText(uri); e.target.textContent = 'Copied'; } catch {} } }, 'Copy payment link'), h('button', { type: 'button', class: 'alt', onclick: async e => { try { if (navigator.share) await navigator.share({ title: lbl || 'Bitcoin payment', url: page }); else { await navigator.clipboard.writeText(page); e.target.textContent = 'Page link copied'; } } catch {} } }, 'Share this page')),
-      state, h('p', { class: 'sub' }, 'Check the address on the payer’s screen matches, especially the highlighted start and end. This page watches the address and updates by itself.')));
+      h('p', { class: 'note warnline' }, 'This request was made by whoever shared this link, not by Krutez. Krutez does not know who owns this address. Pay only if you trust the person who sent it.'), state, h('p', { class: 'sub' }, 'Check the address on the payer’s screen matches, especially the highlighted start and end. This page watches the address and updates by itself.')));
     const check = async () => {
       if (token !== route.token) return;
       try {
@@ -727,7 +727,8 @@
   const route = { token: 0, timer: 0 };
   const go = async () => {
     const token = ++route.token; clearInterval(route.timer);
-    const parts = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+    // A broken %-code in a link must not stop the page, so each part is decoded on its own.
+    const parts = location.hash.replace(/^#\/?/, '').split('/').map(p => { try { return decodeURIComponent(p); } catch { return p; } });
     const [kind, id, extra] = parts;
     document.querySelectorAll('.bar nav a').forEach(a => a.removeAttribute('aria-current'));
     const top = ['mempool', 'tools', 'world', 'news'].includes(kind) ? kind : ['track', 'request', 'pay', 'check', 'savings'].includes(kind) ? 'tools' : '', nav = document.querySelector('.bar nav a[href="#/' + top + '"]');

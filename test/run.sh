@@ -13,6 +13,8 @@ node world.js
 node verify.js
 if python3 -c "import cv2" 2>/dev/null; then python3 qr.py; fi
 node btclimit.js
+node cache.js
+if node -e "require('playwright')" 2>/dev/null && [ -x /usr/bin/google-chrome ]; then node paylink.js; fi
 node rules.js
 node signatures.js
 node limits.js

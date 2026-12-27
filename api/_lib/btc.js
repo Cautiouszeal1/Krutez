@@ -26,14 +26,26 @@ const sats = v => { if (typeof v === 'bigint') return v; if (Number.isSafeIntege
 const str = v => v === null || v === undefined ? null : v.toString();
 
 // ---------- fetching ----------
-const cache = new Map();
+// The memory cache is limited by entry count and by size, so a run of lookups for very large transactions
+// or blocks can't use up the server's memory. Sizes are measured for the kinds of answer that can be big.
+const cache = new Map(), BIG = /^(hex|btxids|btx|raw|whales|pool):/, BUDGET = 48 * 1024 * 1024;
+let bytes = 0;
+const weigh = (key, v) => { if (!BIG.test(key)) return 2048; try { return JSON.stringify(v).length; } catch { return 2048; } };
+const drop = k => { const e = cache.get(k); if (e) { bytes -= e.size; cache.delete(k); } };
 const cached = (key, ms, make) => {
   const hit = cache.get(key), now = Date.now();
   if (hit && hit.until > now) return Promise.resolve(hit.value).then(v => ({ value: v, cached: true }));
-  return Promise.resolve(make()).then(v => { cache.set(key, { value: v, until: now + ms }); if (cache.size > 800) for (const k of cache.keys()) { cache.delete(k); if (cache.size < 600) break; } return { value: v, cached: false }; });
+  return Promise.resolve(make()).then(v => {
+    const size = weigh(key, v);
+    drop(key);
+    if (size <= BUDGET / 4) { cache.set(key, { value: v, until: now + ms, size }); bytes += size; }
+    for (const k of cache.keys()) { if (cache.size <= 800 && bytes <= BUDGET) break; drop(k); }
+    return { value: v, cached: false };
+  });
 };
+const cacheBytes = () => bytes;
 let fetcher = (url, opts) => fetch(url, opts); // replaced by the tests
-const setFetch = f => { fetcher = f; cache.clear(); };
+const setFetch = f => { fetcher = f; cache.clear(); bytes = 0; };
 const grab = async (url, ms = 8000) => {
   let r;
   try { r = await fetcher(url, { signal: AbortSignal.timeout(ms), headers: { accept: 'application/json' } }); }
@@ -376,4 +388,4 @@ const search = async q => {
   catch { throw new Problem(400, 'UNRECOGNISED', 'That is not a transaction ID, block, height or Bitcoin address.'); }
 };
 
-module.exports = { raw, history, blocks, block, blockTxs, blockTxids, txHex, outspends, mempool, search, normBlock, height, blockHash, Problem, txid, address, normTx, effect, ingest, btc, toSats, tx, addressSummary, addressTxs, network, price, whales, tipHeight, setFetch, TXID, ADDRESS };
+module.exports = { cacheBytes, raw, history, blocks, block, blockTxs, blockTxids, txHex, outspends, mempool, search, normBlock, height, blockHash, Problem, txid, address, normTx, effect, ingest, btc, toSats, tx, addressSummary, addressTxs, network, price, whales, tipHeight, setFetch, TXID, ADDRESS };
