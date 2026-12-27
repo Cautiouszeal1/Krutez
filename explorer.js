@@ -251,7 +251,7 @@
     if (token !== route.token) return;
     const p = r.data;
     const kids = [h('h1', null, 'Mempool'), h('p', { class: 'sub' }, 'Transactions that have been sent but are not in a block yet. Miners usually pick the highest fee rates first. Updates every 15 seconds.')];
-    kids.push(h('div', { class: 'grid' }, stat('Waiting transactions', n(p.count)), stat('Virtual size', bytes(p.vsize), p.vsize ? 'About ' + Math.max(1, Math.ceil(p.vsize / 1e6)) + ' blocks of space' : ''), stat('Fees waiting', p.totalFeesSats !== null ? Amt(p.totalFeesSats) : '—'), stat('Lowest fee accepted', p.fees ? rate(p.fees.minimum) : '—')));
+    kids.push(h('div', { class: 'grid' }, stat('Waiting transactions', n(p.count)), stat('Virtual size', bytes(p.vsize), p.vsize ? 'About ' + Math.max(1, Math.ceil(p.vsize / 1e6)) + ' blocks of space' : ''), stat('Fees waiting', p.totalFeesSats !== null ? Amt(p.totalFeesSats) : '—'), stat('Lowest suggested fee', p.fees ? rate(p.fees.minimum) : '—', 'Some nodes accept less')));
     if (p.fees) kids.push(h('section', { class: 'card' }, h('h2', null, 'Fee to pay now'), h('table', { class: 'fees' }, h('thead', null, h('tr', null, h('th', null, 'Speed'), h('th', null, 'Fee rate'), h('th', null, 'Typical payment'))), h('tbody', null,
       [['Next block (~10 min)', p.fees.fastest], ['About 30 minutes', p.fees.halfHour], ['About 1 hour', p.fees.hour], ['No hurry', p.fees.economy]].map(([k, v]) => h('tr', null, h('td', null, k), h('td', null, rate(v)), h('td', null, Amt(String(Math.ceil(v * 141))), h('span', { class: 'sub' }, ' for 141 vB'))))))));
     if (p.nextBlocks && p.nextBlocks.length) kids.push(h('section', { class: 'card' }, h('h2', null, 'Blocks miners are likely to build next'),

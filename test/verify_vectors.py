@@ -38,6 +38,10 @@ def head(h):
     return {'hex': h.hex(), 'hash': d(h)[::-1].hex(), 'target': target(bits).to_bytes(32, 'big').hex(), 'valid': hv <= target(bits)}
 
 cases['header'].append(head(GH))
+# Real mainnet block 981807 (mined by F2Pool, December 2026).
+B981807 = bytes.fromhex('00601c27d8efa5d52800f3428cb1be0e6e851d58fa909141bd3c010000000000000000004e2efe948c9b2291899bc486cddc6dc73b4aadafc8ca09e599e682a85a30387b99bc306bda380217dd3887b9')
+assert d(B981807)[::-1].hex() == '000000000000000000016cbc8396f7d6d8a19e10e96a839afd2d62475394b71c' and head(B981807)['valid']
+cases['header'].append(head(B981807))
 bad = bytearray(GH); bad[76] ^= 1  # a different nonce no longer meets the target
 cases['header'].append(head(bytes(bad)))
 for bits in [0x1d00ffff, 0x17053894, 0x1b0404cb, 0x207fffff, 0x03123456, 0x02008000]:
@@ -52,6 +56,11 @@ for nonce in range(100000):
 GT = bytes.fromhex('01000000010000000000000000000000000000000000000000000000000000000000000000ffffffff4d04ffff001d0104455468652054696d65732030332f4a616e2f32303039204368616e63656c6c6f72206f6e206272696e6b206f66207365636f6e64206261696c6f757420666f722062616e6b73ffffffff0100f2052a01000000434104678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5fac00000000')
 assert d(GT)[::-1].hex() == '4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b'
 cases['tx'].append({'hex': GT.hex(), 'txid': d(GT)[::-1].hex(), 'wtxid': d(GT)[::-1].hex(), 'segwit': False})
+# A real mainnet SegWit transaction from December 2026.
+RT = bytes.fromhex('0200000000010134bb41ede327f68bf5960c1ef749f6e0297553c826264798be6f690730f54fdc8b06000000fdffffff0244030000000000001600148970faa5d43e609939fbfb45f874a4634ee03a120000000000000000076a5d041401140002483045022100ca999175905b462830403373ad5b374ee4c08921e2745515873e0a922ff6c6e4022007b904f7264f0a3d01dc91c037391b480274abf1211496b78d1f957f4e8cc203012103561dc39e5bef05d6b5ac50e94ba3aec85405e30818d699a7b1cacd8c32466efa00000000')
+RL = RT[:4] + RT[6:-4-(1+1+72+1+33)] + RT[-4:]   # without the marker, flag and the one witness (2 items: 72 and 33 bytes)
+assert d(RL)[::-1].hex() == 'b79bf5f2be7df32c78d1eea6f983c070a641e19c7f5011e502d3386f9745d9d9'
+cases['tx'].append({'hex': RT.hex(), 'txid': d(RL)[::-1].hex(), 'wtxid': d(RT)[::-1].hex(), 'segwit': True})
 
 def build(segwit, nin, nout, big=False):
     ver = struct.pack('<I', rng.choice([1, 2]))

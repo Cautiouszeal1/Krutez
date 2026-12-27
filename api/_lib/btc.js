@@ -307,7 +307,7 @@ const mempool = async () => {
     const v = x => x.status === 'fulfilled' ? (x.value && x.value.data !== undefined && x.value.source ? x.value.data : x.value) : null;
     const pool = v(m);
     if (!pool) throw new Problem(502, 'PROVIDER_ERROR', 'The mempool is not available right now.');
-    const next = Array.isArray(v(p)) ? v(p).slice(0, 8).map(b => ({ txCount: int(b.nTx), vsize: int(b.blockVSize), totalFeesSats: int(b.totalFees) !== null ? String(b.totalFees) : null, medianFeeRate: num(b.medianFee), feeRange: Array.isArray(b.feeRange) && b.feeRange.length ? [b.feeRange[0], b.feeRange[b.feeRange.length - 1]] : null })) : null;
+    const next = Array.isArray(v(p)) ? v(p).slice(0, 8).map(b => ({ txCount: int(b.nTx), vsize: num(b.blockVSize) !== null ? Math.round(b.blockVSize) : null, totalFeesSats: int(b.totalFees) !== null ? String(b.totalFees) : null, medianFeeRate: num(b.medianFee), feeRange: Array.isArray(b.feeRange) && b.feeRange.length ? [b.feeRange[0], b.feeRange[b.feeRange.length - 1]] : null })) : null;
     const recent = Array.isArray(v(n)) ? v(n).filter(t => TXID.test(String(t.txid || ''))).slice(0, 12).map(t => ({ txid: t.txid, valueSats: int(t.value) !== null ? String(t.value) : null, feeSats: int(t.fee) !== null ? String(t.fee) : null, vsize: num(t.vsize), feeRate: int(t.fee) !== null && t.vsize ? t.fee / t.vsize : null })) : null;
     const fee = v(f);
     return {

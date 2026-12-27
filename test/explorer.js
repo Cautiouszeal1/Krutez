@@ -23,7 +23,7 @@ const fx = {
   ['/tx/' + h(1)]: tx1, ['/tx/' + h(1) + '/hex']: '0100000001' + '00'.repeat(70),
   ['/tx/' + h(1) + '/outspends']: [{ spent: true, txid: h(2), vin: 0, status: { confirmed: false } }],
   '/mempool': { count: 4200, vsize: 2100000, total_fee: 9000000, fee_histogram: [] },
-  '/v1/fees/mempool-blocks': [{ blockSize: 1500000, blockVSize: 997000, nTx: 3000, totalFees: 4000000, medianFee: 4.2, feeRange: [2, 3, 4, 90] }],
+  '/v1/fees/mempool-blocks': [{ blockSize: 1500000, blockVSize: 997000.75, nTx: 3000, totalFees: 4000000, medianFee: 4.2, feeRange: [2, 3, 4, 90] }],
   '/mempool/recent': [{ txid: h(3), fee: 1410, vsize: 141, value: 50000 }, { txid: 'bad' }],
   '/v1/fees/recommended': { fastestFee: 6, halfHourFee: 4, hourFee: 3, economyFee: 2, minimumFee: 1 }
 };
@@ -69,7 +69,7 @@ const call = query => new Promise(done => {
   t('outspends', r.s === 200 && r.j.data.items[0].spent && r.j.data.items[0].byTxid === h(2) && r.j.data.items[0].byInput === 0, r.j);
   r = await call({ op: 'mempool' });
   t('mempool totals', r.s === 200 && r.j.data.count === 4200 && r.j.data.totalFeesSats === '9000000', r.j);
-  t('mempool next blocks', r.j.data.nextBlocks[0].txCount === 3000 && r.j.data.nextBlocks[0].feeRange[1] === 90);
+  t('mempool next blocks', r.j.data.nextBlocks[0].vsize === 997001 && r.j.data.nextBlocks[0].txCount === 3000 && r.j.data.nextBlocks[0].feeRange[1] === 90);
   t('mempool recent drops bad ids', r.j.data.recent.length === 1 && r.j.data.recent[0].feeRate === 10);
   t('mempool fees', r.j.data.fees.minimum === 1);
   r = await call({ op: 'search', q: ' 0 ' });
