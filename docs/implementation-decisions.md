@@ -104,3 +104,9 @@ No secrets, tokens or personal data are recorded here.
 ## Whitepaper 1.5 (27 December 2026)
 - Whitepaper: explorer in full in 6.3 (on-device checks, globe, news, status, shareable links), new 6.10 everyday tools, 6.1 twelve largest read in full, section 13 before-you-send, section 14 server lookups, on-device checks, installed app, terms and privacy, 17.1 names OpenTech Limited (no address), roadmap 2026 and 2027, appendix B, glossary, change log. Supply, allocation and vesting unchanged.
 - Home page roadmap, free plan, whitepaper summary (1.5), feed note and two FAQ answers updated to match. Tokenomics footer and creator kit feature list updated; kit and whitepaper PDF rebuilt.
+
+## Whitepaper 1.6: 30% unlocked at launch (27 December 2026)
+- At launch: liquidity 7% (all), ecosystem grants 16% (all, previously over 48 months) and 70,000,000 agent rewards (the other 270,000,000 over 48 months). Team, backers and treasury unchanged. Total 300,000,000 (30%); 33.4% at month 6, 39.3% at month 12, half by month 18, 61.2% at month 24, 83.1% at month 36, 100% at month 48.
+- Generated with the whitepaper model (cum() now uses the launch share) in an isolated copy of build.py, then three-way merged into whitepaper.html and tokenomics.html so hand edits stayed. CSV and Excel regenerated; Excel's launch column is the share of each allocation, checked against the CSV for every month. app.js carries the same schedule for the home page.
+- The change is shown beside the old 7% figure in section 9, on the tokenomics page and on the one-page PDF, as section 17.2 promises. The unlock risk in section 16 mentions the 30%.
+- The private funding model and tokenomics comparison sheets (outside the website) were not changed.
