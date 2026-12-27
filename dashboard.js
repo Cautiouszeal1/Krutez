@@ -166,7 +166,7 @@ const pages = {
     const top = w ? w.items.slice(0, 8) : [];
     const max = top.reduce((m, t) => { const v = big(t.totalOutSats) || 0n; return v > m ? v : m; }, 1n);
     return head('Bitcoin at a glance', 'Live figures from the Bitcoin network. Each number shows where it came from.', `<button type="button" class="alt" data-act="refresh">↻ Refresh</button>`) +
-      `<div class="grid g4">${stat('BTC price', p ? usd(p.usd) : '—', p ? (p.sources.length === 2 ? `Average of ${esc(p.sources.map(s => s.source).join(' and '))}${p.spreadPercent > 1 ? ', which differ by ' + p.spreadPercent.toFixed(1) + '%' : ''}` : 'From ' + esc(p.sources[0].source)) : esc(st.priceErr || 'Loading…'))}
+      `<div class="grid g4">${stat('BTC price', p ? usd(p.usd) : '—', p ? (p.sources.length === 2 ? `Average of two independent sources${p.spreadPercent > 1 ? ', which differ by ' + p.spreadPercent.toFixed(1) + '%' : ''}` : 'From one source') : esc(st.priceErr || 'Loading…'))}
       ${stat('Latest block', n ? Number(n.height).toLocaleString('en') : '—', n && n.mempool ? Number(n.mempool.count).toLocaleString('en') + ' transactions waiting' : esc(st.netErr || 'Loading…'))}
       ${stat('Next-block fee', n && n.fees ? n.fees.fastest + ' sat/vB' : '—', n && n.fees ? 'About an hour: ' + n.fees.hour + ' sat/vB' : '')}
       ${stat('Next difficulty change', n && n.difficulty && typeof n.difficulty.estimatedChangePercent === 'number' ? (n.difficulty.estimatedChangePercent > 0 ? '+' : '') + n.difficulty.estimatedChangePercent.toFixed(2) + '%' : '—', n && n.difficulty ? 'Estimate, ' + Number(n.difficulty.remainingBlocks).toLocaleString('en') + ' blocks to go' : '')}</div>
@@ -304,7 +304,7 @@ const pages = {
   }
 };
 
-const txDetail = t => `<section class="card mt" id="txd" tabindex="-1"><div class="card-head"><h3>Transaction</h3><div class="row">${copyBtn(t.txid)}${ext('https://mempool.space/tx/' + t.txid)}</div></div>
+const txDetail = t => `<section class="card mt" id="txd" tabindex="-1"><div class="card-head"><h3>Transaction</h3><div class="row">${copyBtn(t.txid)}${ext('https://krutez.com/explorer#/tx/' + t.txid)}</div></div>
   <p class="mono wrap">${esc(t.txid)}</p>
   <div class="grid g4">${stat('Status', t.confirmed ? t.confirmations.toLocaleString('en') + ' confirmations' : 'Pending', t.confirmed ? 'Block ' + Number(t.blockHeight).toLocaleString('en') + ', ' + esc(when(t.blockTime)) : 'Not in a block yet')}
   ${stat('Total output', coin(t.totalOutSats) + ' BTC', t.outputCount + ' output' + (t.outputCount === 1 ? '' : 's'))}
@@ -588,7 +588,7 @@ document.addEventListener('submit', async e => {
       if (b) { const s = toSats(b); if (s === null) { toast('Use a BTC amount with up to 8 decimals.'); break; } line = `${coin(s.toString())} BTC ≈ ${usd(Number(s) / 1e8 * p)}`; }
       else if (u) { const n = Number(u); if (!(n >= 0)) { toast('Enter a dollar amount.'); break; } const s = BigInt(Math.round(n / p * 1e8)); line = `${usd(n)} ≈ ${coin(s.toString())} BTC (${s.toLocaleString('en')} satoshis)`; }
       else { toast('Fill in BTC or US dollars.'); break; }
-      out.className = 'out'; out.innerHTML = `<b>${esc(line)}</b><p class="hint">At ${usd(p)} per BTC, ${esc(st.price.sources.map(x => x.source + ' ' + usd(x.usd)).join(', '))}, fetched ${esc(new Date(st.price.fetchedAt).toLocaleTimeString('en'))}. An estimate: real exchange prices and fees differ.</p>`; break;
+      out.className = 'out'; out.innerHTML = `<b>${esc(line)}</b><p class="hint">At ${usd(p)} per BTC, ${esc(st.price.sources.map(x => usd(x.usd)).join(' and '))} from two independent sources, fetched ${esc(new Date(st.price.fetchedAt).toLocaleTimeString('en'))}. An estimate: real exchange prices and fees differ.</p>`; break;
     }
     case 'check-addr': {
       const r = window.KZ ? KZ.readAddress(v.address.trim()) : null, out = $('#addr-out'); out.className = 'out';

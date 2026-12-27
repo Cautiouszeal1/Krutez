@@ -164,17 +164,17 @@ const evidence = async question => {
       try {
         const t = (await B.tx(id)).data;
         data.transactions.push({ txid: t.txid, confirmed: t.confirmed, blockHeight: t.blockHeight, confirmations: t.confirmations, inputCount: t.inputCount, outputCount: t.outputCount, totalIn: coin(t.totalInSats), totalOut: coin(t.totalOutSats), fee: coin(t.feeSats), returnedToSender: coin(t.returnedToSenderSats), sentToOthers: coin(t.sentToOthersSats), largestOutput: coin(t.largestOutputSats), outputs: t.outputs.slice(0, 12).map(o => ({ address: o.address, btc: coin(o.valueSats), toPayer: o.toPayer })), inputAddresses: [...new Set(t.inputs.map(i => i.address).filter(Boolean))].slice(0, 12) });
-        sources.push({ type: 'tx', id: t.txid, url: 'https://mempool.space/tx/' + t.txid });
+        sources.push({ type: 'tx', id: t.txid, url: 'https://krutez.com/explorer#/tx/' + t.txid });
       } catch (e) { data.transactions.push({ txid: id, error: e.message }); }
     }),
     ...addrs.map(async a => {
       try {
         const [s, h] = await Promise.all([B.addressSummary(a), B.addressTxs(a)]);
         data.addresses.push({ address: a, balance: coin(s.data.balanceSats), totalReceived: coin(s.data.totalReceivedSats), totalSent: coin(s.data.totalSentSats), transactions: s.data.confirmedTxCount + s.data.pendingTxCount, recent: h.data.items.slice(0, 10).map(x => ({ txid: x.txid, confirmed: x.confirmed, blockTime: x.blockTime ? new Date(x.blockTime * 1000).toISOString().slice(0, 10) : null, net: coin(x.netSats) })) });
-        sources.push({ type: 'address', id: a, url: 'https://mempool.space/address/' + a });
+        sources.push({ type: 'address', id: a, url: 'https://krutez.com/explorer#/address/' + a });
       } catch (e) { data.addresses.push({ address: a, error: e.message }); }
     }),
-    (async () => { try { data.network = (await B.network()).data; sources.push({ type: 'network', id: 'Bitcoin network status', url: 'https://mempool.space' }); } catch {} })()
+    (async () => { try { data.network = (await B.network()).data; sources.push({ type: 'network', id: 'Bitcoin network status', url: 'https://krutez.com/explorer' }); } catch {} })()
   ]);
   return { data, sources };
 };

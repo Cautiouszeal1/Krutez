@@ -81,3 +81,9 @@ No secrets, tokens or personal data are recorded here.
 - Large transfers: the amount is what left the sender (outputs minus change back to an address that paid in), for the 12 largest per refresh read in full; the rest show "Up to" their total output. Coin age is the age of the largest coin spent, from the block that created it.
 - The block height is checked against blockstream.info on the server, and the price against two sources (mempool.space and Coinbase), with the spread shown.
 - Wallet and transaction lookups typed by the visitor still go to the public providers directly.
+
+## Provider names are not shown
+- Visitors see neutral labels ("Bitcoin network", "Two independent price sources", "a second, independent provider", "Public-domain world map", "Independent industry research"), set in one place: label() in api/btc.js.
+- Exceptions: CoinGecko is credited ("Data provided by CoinGecko") wherever its data appears, because its free keyless plan requires attribution; news headlines keep their publisher's name.
+- Outside links that pointed to a provider's explorer now point to the Krutez explorer.
+- Tests check that answers carry no provider names (test/explorer.js, test/world.js, test/btc.js).

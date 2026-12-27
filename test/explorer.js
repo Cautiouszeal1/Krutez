@@ -89,7 +89,7 @@ const call = query => new Promise(done => {
   r = await call({ op: 'search', q: h(77) });
   t('search unknown id is 404', r.s === 404);
   r = await call({ op: 'network' });
-  t('network height checked against a second provider', r.s === 200 && r.j.data.check && r.j.data.check.agrees === true && r.j.data.check.source === 'blockstream.info', r.j);
+  t('network height checked against a second provider', r.s === 200 && r.j.data.check && r.j.data.check.agrees === true && r.j.data.check.source === 'a second, independent provider', r.j);
   r = await call({ op: 'whales', minBtc: '1', blocks: '1' });
   const w = r.j.data && r.j.data.items[0];
   t('whale moved amount leaves out change', r.s === 200 && w && w.txid === h(8) && w.sentToOthersSats === '50000000' && w.returnedToSenderSats === '200000000', r.j);
@@ -97,6 +97,11 @@ const call = query => new Promise(done => {
   t('whales are cached at the edge with a long stale window', /s-maxage=30, stale-while-revalidate=300/.test(r.h['Cache-Control']), r.h);
   r = await call({ op: 'whales', minBtc: '1', limit: '999' });
   t('whale limit is checked', r.s === 400 && r.j.error.code === 'INVALID_LIMIT');
+  // No provider names in what visitors see, except CoinGecko (attribution its free plan requires) and news publishers.
+  const NAMES = /mempool\.space|blockstream|coinbase(?!")|chainalysis|natural earth|world-atlas/i; // "coinbase": is Bitcoin's field for a miner reward
+  for (const q of [{ op: 'block', id: '0' }, { op: 'blocks' }, { op: 'mempool' }, { op: 'network' }, { op: 'tx', txid: h(1) }, { op: 'search', q: X }]) {
+    r = await call(q); t('no provider name in ' + q.op, !NAMES.test(JSON.stringify(r.j)), JSON.stringify(r.j).match(NAMES));
+  }
   console.log(`explorer: ${ok} passed, ${bad} failed`);
   process.exit(bad ? 1 : 0);
 })();

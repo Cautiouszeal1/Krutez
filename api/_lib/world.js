@@ -79,7 +79,7 @@ const layerCompanies = async () => {
   if (!list) throw new Problem(502, 'PROVIDER_ERROR', 'The company list could not be read.');
   const rows = list.map(c => ({ name: text(c.name, 60), country: text(c.country, 60), value: num(c.total_holdings) || 0 }));
   const g = byCountry(rows);
-  return { id: 'companies', title: 'Companies holding Bitcoin', unit: 'BTC', source: 'CoinGecko public treasury list', note: 'Bitcoin held by publicly listed companies, placed at each company’s home country. Funds (ETFs) and governments are not in this list.', total: rows.reduce((s, r) => s + r.value, 0), entities: rows.filter(r => r.value > 0).length, ...g };
+  return { id: 'companies', title: 'Companies holding Bitcoin', unit: 'BTC', source: 'Data provided by CoinGecko', note: 'Bitcoin held by publicly listed companies, placed at each company’s home country. Funds (ETFs) and governments are not in this list.', total: rows.reduce((s, r) => s + r.value, 0), entities: rows.filter(r => r.value > 0).length, ...g };
 };
 const layerExchanges = async kind => {
   const fut = kind === 'futures';
@@ -88,14 +88,14 @@ const layerExchanges = async kind => {
   const rows = j.map(x => ({ name: text(x.name, 60), country: text(x.country, 60), value: num(fut ? x.open_interest_btc : x.trade_volume_24h_btc) || 0 }));
   const g = byCountry(rows);
   return fut
-    ? { id: 'futures', title: 'Bitcoin futures open interest', unit: 'BTC', source: 'CoinGecko derivatives exchanges', note: 'Open futures and perpetual positions on each exchange, in BTC, placed at the country where the exchange is registered, as CoinGecko lists it. That is not where its traders live. Covers all contracts on the exchange, measured in BTC.', total: rows.reduce((s, r) => s + r.value, 0), entities: rows.filter(r => r.value > 0).length, ...g }
-    : { id: 'spot', title: 'Spot trading volume, 24 hours', unit: 'BTC', source: 'CoinGecko exchanges', note: 'Spot buying and selling on each exchange in the last 24 hours, in BTC, placed at the country where the exchange is registered, as CoinGecko lists it. Every trade has a buyer and a seller, so this is trading, not net buying.', total: rows.reduce((s, r) => s + r.value, 0), entities: rows.filter(r => r.value > 0).length, ...g };
+    ? { id: 'futures', title: 'Bitcoin futures open interest', unit: 'BTC', source: 'Data provided by CoinGecko', note: 'Open futures and perpetual positions on each exchange, in BTC, placed at the country where the exchange is registered, as the data provider lists it. That is not where its traders live. Covers all contracts on the exchange, measured in BTC.', total: rows.reduce((s, r) => s + r.value, 0), entities: rows.filter(r => r.value > 0).length, ...g }
+    : { id: 'spot', title: 'Spot trading volume, 24 hours', unit: 'BTC', source: 'Data provided by CoinGecko', note: 'Spot buying and selling on each exchange in the last 24 hours, in BTC, placed at the country where the exchange is registered, as the data provider lists it. Every trade has a buyer and a seller, so this is trading, not net buying.', total: rows.reduce((s, r) => s + r.value, 0), entities: rows.filter(r => r.value > 0).length, ...g };
 };
 // Published ranks only. Source: Chainalysis 2026 Geography of Cryptocurrency Report, 23 September 2026.
 const ADOPTION = [['Brazil', 1], ['United States', 2], ['Nigeria', 3], ['Japan', 4], ['South Korea', 5], ['India', 6], ['Ukraine', 7], ['Thailand', 8], ['South Africa', 9], ['Canada', 10], ['Mexico', 11], ['China', 12], ['Germany', 13], ['Türkiye', 20]];
 const layerAdoption = () => {
   const items = ADOPTION.map(([n, rank]) => { const p = place(n); return { country: p.name, code: p.code, lat: p.lat, lon: p.lon, rank, value: 21 - rank, count: 1, top: [] }; });
-  return { id: 'adoption', title: 'Everyday crypto use (yearly ranking)', unit: 'rank', source: 'Chainalysis Global Crypto Adoption Index 2026', note: 'Where ordinary people use crypto most, July 2025 to June 2026, weighted by purchasing power. Published once a year on 23 September 2026. Ranks 14 to 19 are not listed here because they were not published in the sources checked.', asOf: '2026-09-23T00:00:00.000Z', total: null, entities: 117, items, unplacedValue: 0, unplacedCount: 0 };
+  return { id: 'adoption', title: 'Everyday crypto use (yearly ranking)', unit: 'rank', source: 'Independent industry research, 2026 index', note: 'Where ordinary people use crypto most, July 2025 to June 2026, weighted by purchasing power. Published once a year on 23 September 2026. Ranks 14 to 19 are not listed here because they were not published in the sources checked.', asOf: '2026-09-23T00:00:00.000Z', total: null, entities: 117, items, unplacedValue: 0, unplacedCount: 0 };
 };
 
 const world = async () => {
@@ -141,7 +141,7 @@ const land = async () => {
     if (dots.length < 2000) throw new Problem(502, 'PROVIDER_ERROR', 'The map looked incomplete.');
     return { dots, step: 1.6 };
   });
-  return { data: r.value, source: 'Natural Earth (world-atlas)', cached: r.cached };
+  return { data: r.value, source: 'Public-domain world map', cached: r.cached };
 };
 
 // ---------- news ----------

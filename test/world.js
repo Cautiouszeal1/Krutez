@@ -63,6 +63,8 @@ const call = query => new Promise(done => {
   t('no layer is shown without a real source', !L.nodes);
   t('adoption uses published ranks only', L.adoption.items[0].country === 'Brazil' && L.adoption.items[0].rank === 1 && L.adoption.items[2].country === 'Nigeria' && L.adoption.items.length === 14);
   t('world cached at the edge for 15 minutes', /s-maxage=900/.test(r.h['Cache-Control']));
+  const shown = JSON.stringify(r.j);
+  t('no provider names except the required CoinGecko credit', !/chainalysis|natural earth|world-atlas|btcnodes/i.test(shown) && /Data provided by CoinGecko/.test(shown), shown.match(/chainalysis|natural earth|world-atlas/i));
   r = await call({ op: 'land' });
   t('land dots', r.s === 200 && r.j.data.dots.length > 4000 && r.j.data.step === 1.6, r.j.data && r.j.data.dots && r.j.data.dots.length);
   r = await call({ op: 'news' });

@@ -130,7 +130,7 @@ const addressSummary = async a => {
     data: {
       address: addr, confirmedBalanceSats: str(cf - cs), pendingChangeSats: str(mf - ms), balanceSats: str(cf - cs + mf - ms),
       totalReceivedSats: str(cf), totalSentSats: str(cs), confirmedTxCount: c.tx_count || 0, pendingTxCount: m.tx_count || 0,
-      explorer: 'https://mempool.space/address/' + addr
+      explorer: 'https://krutez.com/explorer#/address/' + addr
     }, source: r.value.source, cached: r.cached
   };
 };
@@ -157,7 +157,7 @@ const network = async () => {
       difficulty: diff ? { estimatedChangePercent: diff.difficultyChange, remainingBlocks: diff.remainingBlocks, estimatedRetargetDate: diff.estimatedRetargetDate ? new Date(diff.estimatedRetargetDate).toISOString() : null, previousChangePercent: diff.previousRetarget } : null,
       mempool: pool ? { count: pool.count, vsize: pool.vsize } : null,
       // The same height from a second, independent provider. Within one block means they agree.
-      check: h2.status === 'fulfilled' && Number.isInteger(Number(h2.value)) ? { source: 'blockstream.info', height: Number(h2.value), agrees: Math.abs(Number(h2.value) - Number(v(h))) <= 1 } : null
+      check: h2.status === 'fulfilled' && Number.isInteger(Number(h2.value)) ? { source: 'a second, independent provider', height: Number(h2.value), agrees: Math.abs(Number(h2.value) - Number(v(h))) <= 1 } : null
     };
   });
   return { data: r.value, source: 'mempool.space', cached: r.cached };
@@ -168,7 +168,7 @@ const price = async () => {
   const r = await cached('price', 60000, async () => {
     const [a, b] = await Promise.allSettled([grab(PRIMARY + '/v1/prices', 6000), grab('https://api.coinbase.com/v2/prices/BTC-USD/spot', 6000)]);
     const one = a.status === 'fulfilled' ? Number(a.value.USD) : 0, two = b.status === 'fulfilled' ? Number(b.value && b.value.data && b.value.data.amount) : 0;
-    const list = [one > 0 && { source: 'mempool.space', usd: one }, two > 0 && { source: 'Coinbase', usd: two }].filter(Boolean);
+    const list = [one > 0 && { source: 'Source 1', usd: one }, two > 0 && { source: 'Source 2', usd: two }].filter(Boolean);
     if (!list.length) throw new Problem(502, 'PRICE_UNAVAILABLE', 'The BTC price is not available right now.');
     const usd = list.reduce((s, x) => s + x.usd, 0) / list.length;
     return { usd: Math.round(usd * 100) / 100, sources: list, spreadPercent: list.length === 2 ? Math.abs(one - two) / usd * 100 : null, fetchedAt: new Date().toISOString() };

@@ -304,7 +304,7 @@
 
 
   // ---------- world globe ----------
-  // A dotted globe drawn on a canvas: land dots from Natural Earth, one bubble per country sized by the chosen
+  // A dotted globe drawn on a canvas: land dots from a public-domain world map, one bubble per country sized by the chosen
   // measure. It turns slowly, can be dragged, and turns to a country when you pick it in the list.
   const fmtVal = (v, u) => u === 'rank' ? '#' + v : u === 'BTC' ? (unit === 'usd' && price ? '$' + Math.round(v * price).toLocaleString('en-US') : (v >= 100 ? Math.round(v).toLocaleString('en-US') : v.toLocaleString('en-US', { maximumFractionDigits: 2 })) + ' BTC') : Math.round(v).toLocaleString('en-US') + ' ' + u;
   const RAD = Math.PI / 180;
@@ -391,7 +391,7 @@
       }));
       const tot = L.total ? ' Total: ' + fmtVal(L.total, L.unit) + (L.entities ? ' across ' + L.entities.toLocaleString('en-US') + (L.id === 'companies' ? ' companies' : ' exchanges') : '') + '.' : '';
       const miss = L.unplacedValue > 0 ? ' Not on the map (no country given): ' + fmtVal(L.unplacedValue, L.unit) + '.' : '';
-      about.replaceChildren(L.note + tot + miss + ' ', h('b', null, 'Source: ' + L.source), L.asOf ? ' · ' + new Date(L.asOf).toLocaleDateString(undefined, { dateStyle: 'medium' }) : L.fetchedAt ? ' · updated ' + ago(Date.parse(L.fetchedAt) / 1000) : '');
+      about.replaceChildren(L.note + tot + miss + ' ', h('b', null, L.source), L.asOf ? ' · ' + new Date(L.asOf).toLocaleDateString(undefined, { dateStyle: 'medium' }) : L.fetchedAt ? ' · updated ' + ago(Date.parse(L.fetchedAt) / 1000) : '');
       if (items[0]) pickRow(items[0]);
     };
     const NAMES = { companies: 'Companies', futures: 'Futures', spot: 'Spot trading', adoption: 'Everyday use' };

@@ -46,9 +46,13 @@ const tooMany = async (who, op) => {
 };
 
 const send = (res, status, body) => res.status(status).json(body);
-const good = (res, r, maxAge = 30, swr = maxAge) => {
+// The source label visitors see. Provider names are not shown, except CoinGecko, whose free plan requires
+// attribution wherever its data appears, and news publishers, whose headlines are theirs.
+const LABEL = { price: 'Two independent price sources', world: 'Krutez world data. Market data provided by CoinGecko', land: 'Public-domain world map', health: 'Krutez' };
+const label = (op, src) => op === 'news' ? src : op === 'token' ? (/coingecko/i.test(src || '') ? 'Public blockchain nodes. Price data provided by CoinGecko' : 'Public blockchain nodes') : LABEL[op] || 'Bitcoin network';
+const good = (res, r, maxAge = 30, swr = maxAge, op = '') => {
   res.setHeader('Cache-Control', `public, max-age=0, s-maxage=${maxAge}, stale-while-revalidate=${swr}`);
-  return send(res, 200, { ok: true, data: r.data, meta: { source: r.source, fetchedAt: new Date().toISOString(), cached: Boolean(r.cached) } });
+  return send(res, 200, { ok: true, data: r.data, meta: { source: label(op, r.source), fetchedAt: new Date().toISOString(), cached: Boolean(r.cached) } });
 };
 const fail = (res, status, code, message) => { res.setHeader('Cache-Control', 'no-store'); return send(res, status, { ok: false, error: { code, message } }); };
 
@@ -117,7 +121,7 @@ module.exports = async (req, res) => {
     // Live data may be served up to a few minutes old while a fresh copy is fetched in the background,
     // so visitors get an answer at once instead of waiting for the Bitcoin providers.
     const swr = { whales: 300, network: 300, price: 300, blocks: 300, mempool: 120, news: 1800, world: 3600 };
-    return good(res, r, ages[op] || 30, swr[op] || ages[op] || 30);
+    return good(res, r, ages[op] || 30, swr[op] || ages[op] || 30, op);
   } catch (e) {
     if (e instanceof B.Problem) return fail(res, e.status, e.code, e.message);
     console.error('btc', e && e.message);

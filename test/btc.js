@@ -109,7 +109,7 @@ const call = (query, { method = 'GET', host = 'krutez.com', ip = '1.1.1.1' } = {
 
 (async () => {
   let r = await call({ op: 'tx', txid: h(1) });
-  t('tx ok', r.s === 200 && r.j.ok && r.j.data.feeSats === '10000' && r.j.meta.source === 'mempool.space' && r.j.meta.fetchedAt, r.j);
+  t('tx ok', r.s === 200 && r.j.ok && r.j.data.feeSats === '10000' && r.j.meta.source === 'Bitcoin network' && r.j.meta.fetchedAt, r.j);
   r = await call({ op: 'tx', txid: 'nope' });
   t('tx invalid is 400 with code', r.s === 400 && r.j.ok === false && r.j.error.code === 'INVALID_TXID');
   r = await call({ op: 'tx', txid: h(99) });
@@ -130,7 +130,7 @@ const call = (query, { method = 'GET', host = 'krutez.com', ip = '1.1.1.1' } = {
   r = await call({ op: 'whales', minBtc: '10', blocks: '9' });
   t('whale range limited', r.s === 400 && r.j.error.code === 'INVALID_RANGE');
   r = await call({ op: 'price' });
-  t('price from two sources', r.s === 200 && r.j.data.usd === 46100 && r.j.data.sources.length === 2 && r.j.meta.source.includes('Coinbase'), r.j);
+  t('price from two sources', r.s === 200 && r.j.data.usd === 46100 && r.j.data.sources.length === 2 && r.j.meta.source === 'Two independent price sources' && !/coinbase|mempool/i.test(JSON.stringify(r.j)), r.j);
   r = await call({ op: 'network' });
   t('network status', r.s === 200 && r.j.data.height === 105 && r.j.data.fees.fastest === 3 && r.j.data.difficulty.remainingBlocks === 400, r.j);
   r = await call({ op: 'health' });
