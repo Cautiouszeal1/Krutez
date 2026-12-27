@@ -87,3 +87,12 @@ No secrets, tokens or personal data are recorded here.
 - Exceptions: CoinGecko is credited ("Data provided by CoinGecko") wherever its data appears, because its free keyless plan requires attribution; news headlines keep their publisher's name.
 - Outside links that pointed to a provider's explorer now point to the Krutez explorer.
 - Tests check that answers carry no provider names (test/explorer.js, test/world.js, test/btc.js).
+
+## Everyday tools, trust pages, installable app (27 December 2026)
+- Explorer tools: #/track (payment status, confirmation estimate from the next likely blocks, replace-by-fee and child-pays-for-parent advice), #/request and #/pay (BIP 21 link and QR code; qr.js, own encoder, checked by OpenCV in test/qr.py), #/check (before-you-send checks: network mix-ups, checksum, sanctions list, reuse, dust, fee share, large amounts), #/savings (regular buys at real past prices, whole satoshis), #/status (each data feed timed from the browser). Price chart on the overview.
+- op=history: price history from the provider, one point per day where daily data exists, weekly before; dailyFrom says where daily prices begin. Euro and pound rates come with it and replace the browser's direct currency calls.
+- op=raw: the home page's own lookups (address, address transactions, transaction, outspends) through the server, with an allow-list of read-only paths. The security header no longer lists any data provider.
+- terms.html and privacy.html (at /terms and /privacy) describe what the code does. Every footer names OpenTech Limited, Marshall Islands, Reg. No. 123335. No street address is shown.
+- manifest.webmanifest, sw.js (network first, cache only when offline, never /api/), pwa.js (Install button where allowed).
+- /explorer/tx/<id>, /explorer/block/<id>, /explorer/address/<a> open the matching explorer page; explorer files use absolute paths for this.
+- Naira removed (currency choice is dollar, euro or pound). The creator kit's Africa topic was replaced by a worldwide one.

@@ -111,12 +111,20 @@ const call = query => new Promise(done => {
   const P = r.j.data && r.j.data.points;
   t('history one point per day, oldest first', r.s === 200 && P.length > 1000 && P.every((p, i) => i === 0 || p[0] > P[i - 1][0]) && P.every(p => p[0] % 86400 === 0), P && P.slice(0, 2));
   t('history keeps the earliest price of each day', P[P.length - 1][1] === 49000 + 399 - 0 || P[P.length - 1][1] > 48000, P[P.length - 1]);
+  t('history says when daily prices begin', r.j.data.dailyFrom === P.find((p, i) => P.slice(i).every((q, k, a) => k === 0 || q[0] - a[k - 1][0] <= 86400))[0], r.j.data.dailyFrom);
   t('history exchange rates', r.j.data.fx.EUR === 0.93 && r.j.data.fx.GBP === 0.78 && !('JPY' in r.j.data.fx));
   t('history is cached for hours', /s-maxage=3600, stale-while-revalidate=21600/.test(r.h['Cache-Control']));
   r = await call({ op: 'tx', txid: h(30) });
   t('replace-by-fee signalled', r.j.data.rbf === true);
   r = await call({ op: 'tx', txid: h(31) });
   t('final sequence is not replaceable', r.j.data.rbf === false);
+  r = await call({ op: 'raw', path: '/tx/' + h(1) });
+  t('raw tx in the original format', r.s === 200 && r.j.data.txid === h(1) && Array.isArray(r.j.data.vin), r.j);
+  r = await call({ op: 'raw', path: '/tx/' + h(1).toUpperCase() + '/outspends' });
+  t('raw outspends, any case', r.s === 200 && Array.isArray(r.j.data));
+  for (const bad of ['/mempool', '/tx/' + h(1) + '/hex/../../x', '/address/notanaddress', '/v1/fees/recommended', 'https://evil.example/', '/address/' + X + '/utxo', '/tx/' + h(1) + '?x=1']) {
+    r = await call({ op: 'raw', path: bad }); t('raw refuses ' + bad.slice(0, 30), r.s === 400, r.j);
+  }
   console.log(`explorer: ${ok} passed, ${bad} failed`);
   process.exit(bad ? 1 : 0);
 })();

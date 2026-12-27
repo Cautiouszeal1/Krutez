@@ -50,6 +50,7 @@
   const bytes = v => v === null || v === undefined ? '—' : v >= 1e6 ? (v / 1e6).toFixed(2) + ' MB' : (v / 1e3).toFixed(1) + ' kB';
 
   const copy = text => h('button', { type: 'button', class: 'copy', 'aria-label': 'Copy', onclick: async e => { try { await navigator.clipboard.writeText(text); e.target.textContent = 'Copied'; setTimeout(() => { e.target.textContent = 'Copy'; }, 1500); } catch {} } }, 'Copy');
+  const share = (kind, id) => h('button', { type: 'button', class: 'copy', onclick: async e => { const url = 'https://krutez.com/explorer/' + kind + '/' + id; try { if (navigator.share) await navigator.share({ url }); else { await navigator.clipboard.writeText(url); e.target.textContent = 'Link copied'; } } catch {} } }, 'Share');
   const link = (kind, id, label) => h('a', { href: '#/' + kind + '/' + id }, label === undefined ? h('span', { class: 'id' }, id) : label);
   const kv = rows => h('dl', { class: 'kv' }, rows.filter(Boolean).map(([k, v]) => [h('dt', null, k), h('dd', null, v)]));
   const stat = (label, value, small) => h('div', { class: 'stat' }, h('span', null, label), h('b', null, value), small ? h('small', null, small) : null);
@@ -125,7 +126,7 @@
 
   // The proof-of-work and merkle checks: Krutez's server only supplies public raw data; this device does the maths.
   let verifier = null;
-  const getVerifier = () => verifier || (verifier = window.KrutezVerify.load('verify.wasm').catch(e => { verifier = null; throw e; }));
+  const getVerifier = () => verifier || (verifier = window.KrutezVerify.load('/verify.wasm').catch(e => { verifier = null; throw e; }));
   const verifyBox = (title, text, run) => {
     const res = h('div', { class: 'res', 'aria-live': 'polite' });
     const btn = h('button', { type: 'button', onclick: async () => { btn.disabled = true; res.className = 'res'; res.textContent = 'Checking on this device…'; try { const v = await getVerifier(); await run(v, res); } catch (e) { res.className = 'res bad'; res.textContent = e.message || 'The check could not run.'; } btn.disabled = false; } }, 'Verify');
@@ -143,7 +144,7 @@
       h('h1', null, 'Block ', n(b.height)), h('p', { class: 'sub' }, when(b.time), ' · ', ago(b.time), ' · ', b.confirmations ? n(b.confirmations) + ' confirmations' : ''),
       h('div', { class: 'pager' }, b.height > 0 ? h('a', { class: 'btn alt', href: '#/block/' + (b.height - 1) }, '← Block ' + n(b.height - 1)) : h('span'), b.nextHash ? h('a', { class: 'btn alt', href: '#/block/' + (b.height + 1) }, 'Block ' + n(b.height + 1) + ' →') : h('span', { class: 'sub' }, 'Newest block')),
       kv([
-        ['Hash', h('span', null, h('span', { class: 'id' }, b.hash), ' ', copy(b.hash))],
+        ['Hash', h('span', null, h('span', { class: 'id' }, b.hash), ' ', copy(b.hash), ' ', share('block', b.height))],
         ['Miner', b.miner || 'Not known'],
         ['Transactions', n(b.txCount)],
         ['Size', bytes(b.size) + ' · weight ' + n(b.weight)],
@@ -198,7 +199,7 @@
     const t = r.value.data, outs = o.status === 'fulfilled' ? o.value.data.items : null;
     const state = t.confirmed ? h('span', { class: 'tag ok' }, n(t.confirmations) + ' confirmations') : h('span', { class: 'tag wait' }, 'Waiting in the mempool');
     const kids = [h('a', { class: 'back', href: t.blockHeight !== null ? '#/block/' + t.blockHeight : '#/mempool' }, t.blockHeight !== null ? '← Block ' + n(t.blockHeight) : '← Mempool')];
-    kids.push(h('section', { class: 'card' }, h('h1', null, 'Transaction'), h('p', null, h('span', { class: 'id' }, t.txid), ' ', copy(t.txid)), h('p', null, state, ' ', t.blockTime ? h('span', { class: 'sub' }, when(t.blockTime) + ' · ' + ago(t.blockTime)) : null),
+    kids.push(h('section', { class: 'card' }, h('h1', null, 'Transaction'), h('p', null, h('span', { class: 'id' }, t.txid), ' ', copy(t.txid), ' ', share('tx', t.txid)), h('p', null, state, ' ', t.blockTime ? h('span', { class: 'sub' }, when(t.blockTime) + ' · ' + ago(t.blockTime)) : null),
       h('p', { class: 'plain' }, story(t)),
       kv([
         ['Total sent out', Amt(t.totalOutSats)],
@@ -236,7 +237,7 @@
     const bal = Number(BigInt(d.balanceSats)) / 1e8;
     const wbtn = h('button', { type: 'button', class: 'alt', disabled: watched(d.address), onclick: e => { if (addWatch(d.address, bal)) { e.target.textContent = 'On your watchlist'; e.target.disabled = true; } } }, watched(d.address) ? 'On your watchlist' : 'Add to my watchlist');
     show(h('a', { class: 'back', href: '#/' }, '← Overview'),
-      h('section', { class: 'card' }, h('h1', null, 'Address'), h('p', null, h('span', { class: 'id' }, d.address), ' ', copy(d.address)),
+      h('section', { class: 'card' }, h('h1', null, 'Address'), h('p', null, h('span', { class: 'id' }, d.address), ' ', copy(d.address), ' ', share('address', d.address)),
         h('div', { class: 'grid' }, stat('Balance', Amt(d.balanceSats), BigInt(d.pendingChangeSats) !== 0n ? h('span', null, 'Includes ', Amt(d.pendingChangeSats), ' waiting to confirm') : 'All confirmed'), stat('Received in total', Amt(d.totalReceivedSats)), stat('Sent in total', Amt(d.totalSentSats)), stat('Transactions', n(d.confirmedTxCount + d.pendingTxCount), d.pendingTxCount ? n(d.pendingTxCount) + ' waiting' : 'All confirmed')),
         h('p', { class: 'sub' }, 'Krutez never guesses who owns an address. Balances count every coin received minus every coin spent, in whole satoshis.'),
         h('div', { class: 'pager' }, wbtn, h('a', { class: 'btn alt', href: '/dashboard' }, 'Open the dashboard'))),
@@ -623,7 +624,7 @@
       out.replaceChildren(h('div', { class: 'grid' }, stat('You would have put in', '$' + Math.round(spent).toLocaleString('en-US'), buys + ' buys of $' + a.toLocaleString('en-US')), stat('Bitcoin bought', btcPlain(sats) + ' BTC', n(sats) + ' sats'), stat('Worth today', '$' + Math.round(worth).toLocaleString('en-US'), 'At $' + Math.round(now).toLocaleString('en-US') + ' per BTC'), stat(gain >= 0 ? 'Gain' : 'Loss', (gain >= 0 ? '+' : '') + gain.toFixed(gain > 1000 ? 0 : 1) + '%', (gain >= 0 ? '+$' : '-$') + Math.abs(Math.round(worth - spent)).toLocaleString('en-US'))),
         h('section', { class: 'card' }, h('h2', null, 'Value over time'), h('p', { class: 'legend' }, h('i', { class: 'k1' }), ' Worth of your bitcoin  ', h('i', { class: 'k2' }), ' Money put in'), lineChart([{ points: inv, cls: 'inv' }, { points: val, cls: 'val' }], { label: 'Value of savings compared with money put in' }),
           h('p', { class: 'sub' }, 'Putting the whole $' + Math.round(spent).toLocaleString('en-US') + ' in on the first day instead would be worth about $' + Math.round(lump).toLocaleString('en-US') + ' today.'),
-          h('p', { class: 'sub' }, 'Uses the Bitcoin price on each buy date (daily prices; weekly before mid-2013). Fees and taxes are left out. Past prices do not predict future ones. Not financial advice.')));
+          h('p', { class: 'sub' }, 'Each buy uses the latest price on or before its date: one price a day from ' + new Date(hr.data.dailyFrom * 1000).toLocaleDateString(undefined, { dateStyle: 'medium' }) + ', one a week before that. Fees and taxes are left out. Past prices do not predict future ones. Not financial advice.')));
     };
     [amtIn, freq, start].forEach(e => e.addEventListener('input', calc));
     show(h('a', { class: 'back', href: '#/tools' }, '← Tools'), h('h1', null, 'Savings calculator'), h('p', { class: 'sub' }, 'What buying a fixed amount of Bitcoin on a schedule would be worth today, using real past prices.'),
@@ -706,6 +707,8 @@
     b.setAttribute('aria-pressed', String(b.dataset.unit === unit));
     b.addEventListener('click', () => { unit = b.dataset.unit; try { localStorage.setItem('krutez-xunit', unit); } catch {} document.querySelectorAll('[data-unit]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); relabel(); });
   });
+  // Shareable links like /explorer/tx/<id> open the matching page.
+  { const m = location.pathname.match(/^\/explorer\/(.+)$/); if (m && !location.hash) history.replaceState(null, '', '/explorer#/' + m[1].replace(/\/+$/, '')); }
   // Old style links like /explorer?tx=… still work.
   const qp = new URLSearchParams(location.search);
   for (const k of ['tx', 'block', 'address']) if (qp.get(k) && !location.hash) location.hash = '#/' + k + '/' + qp.get(k);

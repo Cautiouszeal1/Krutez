@@ -1,6 +1,6 @@
 // Public Bitcoin data for the Krutez dashboard. Read-only: nothing here can move coins or change an account.
 // GET /api/btc?op=health|tx|address|address-txs|network|price|whales|token
-//               |blocks|block|block-txs|block-txids|tx-hex|outspends|mempool|search|world|land|news|history
+//               |blocks|block|block-txs|block-txids|tx-hex|outspends|mempool|search|world|land|news|history|raw
 // Every answer has the same shape:
 //   { ok: true, data, meta: { source, fetchedAt, cached } }
 //   { ok: false, error: { code, message } }
@@ -88,6 +88,7 @@ const ops = {
   news: () => Wd.news(),
   price: () => B.price(),
   history: () => B.history(),
+  raw: q => B.raw(one(q, 'path', 120)),
   async whales(q) {
     const min = one(q, 'minBtc', 20) || '10', s = B.toSats(min);
     if (s === null || s < 100000000n || s > 2100000000000000n) throw new B.Problem(400, 'INVALID_THRESHOLD', 'Choose a minimum between 1 and 21,000,000 BTC.');

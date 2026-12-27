@@ -164,6 +164,19 @@ const network = async () => {
   return { data: r.value, source: 'mempool.space', cached: r.cached };
 };
 
+// Raw public data for the home page's own lookups, in the provider's original format. Only these read-only
+// paths are allowed, and every address and transaction ID in them is checked first.
+const raw = async path => {
+  const p = typeof path === 'string' ? path.trim() : '';
+  let m;
+  if ((m = p.match(/^\/address\/([^/]+)(\/txs(\/chain(\/([0-9a-f]{64}))?)?)?$/))) { address(m[1]); }
+  else if ((m = p.match(/^\/tx\/([0-9a-fA-F]{64})(\/outspends)?$/))) { txid(m[1]); }
+  else throw new Problem(400, 'INVALID_PATH', 'That lookup is not allowed.');
+  const clean = p.replace(/^\/address\/(bc1[0-9A-Za-z]+)/, (x, a) => '/address/' + a.toLowerCase()).replace(/^\/tx\/([0-9A-F]{64})/i, (x, t) => '/tx/' + t.toLowerCase());
+  const r = await cached('raw:' + clean, 30000, async () => get(clean));
+  return { data: r.value.data, source: r.value.source, cached: r.cached };
+};
+
 // Bitcoin's price history in US dollars, one point per day (weekly before daily data exists), oldest first.
 // Also the provider's exchange rates for euro and pound, used to show prices in those currencies.
 const history = async () => {
@@ -176,7 +189,10 @@ const history = async () => {
     const points = [...day.values()].sort((a, b) => a[0] - b[0]).map(([t, v]) => [Math.floor(t / 86400) * 86400, Math.round(v * 100) / 100]);
     const x = j.exchangeRates || {}, fx = {};
     for (const c of ['EUR', 'GBP']) { const k = Number(x['USD' + c] ?? x[c]); if (k > 0 && k < 10) fx[c] = k; }
-    return { points, fx, from: points[0][0], to: points[points.length - 1][0] };
+    // From this day on there is a price for every day; before it, prices are further apart (weekly).
+    let dailyFrom = points[points.length - 1][0];
+    for (let i = points.length - 1; i > 0 && points[i][0] - points[i - 1][0] <= 86400; i--) dailyFrom = points[i - 1][0];
+    return { points, fx, from: points[0][0], to: points[points.length - 1][0], dailyFrom };
   });
   return { data: r.value, source: 'mempool.space', cached: r.cached };
 };
@@ -360,4 +376,4 @@ const search = async q => {
   catch { throw new Problem(400, 'UNRECOGNISED', 'That is not a transaction ID, block, height or Bitcoin address.'); }
 };
 
-module.exports = { history, blocks, block, blockTxs, blockTxids, txHex, outspends, mempool, search, normBlock, height, blockHash, Problem, txid, address, normTx, effect, ingest, btc, toSats, tx, addressSummary, addressTxs, network, price, whales, tipHeight, setFetch, TXID, ADDRESS };
+module.exports = { raw, history, blocks, block, blockTxs, blockTxids, txHex, outspends, mempool, search, normBlock, height, blockHash, Problem, txid, address, normTx, effect, ingest, btc, toSats, tx, addressSummary, addressTxs, network, price, whales, tipHeight, setFetch, TXID, ADDRESS };

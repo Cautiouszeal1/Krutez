@@ -5,7 +5,8 @@
 <title>Krutez</title>
 <meta name="claude:search" content="Krutez, a Bitcoin whale tracker website in ash grey with ember accents. Visitors watch large BTC transfers on a chart, check whether a wallet is active, dormant or likely dead, and build alert agents from a plain sentence. Explains the planned platform for creating AI agents. Includes a draft whitepaper, a roadmap to 2040 and proposed KRTZ tokenomics with an unlock chart.">
 <meta name="description" content="Track large Bitcoin transfers, check if a wallet is active or dead, set agents to alert you, and check an address or message for scams.">
-<link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#cdcbc6">
+<link rel="icon" type="image/png" href="favicon.png"><link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#cdcbc6">
 <meta property="og:type" content="website"><meta property="og:url" content="https://krutez.com/"><link rel="canonical" href="https://www.krutez.com/"><meta property="og:title" content="Krutez"><meta property="og:description" content="Track large Bitcoin transfers, check if a wallet is active or dead, set agents to alert you, and check an address or message for scams."><meta property="og:image" content="https://krutez.com/preview.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="font.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:"Schibsted Grotesk";src:url(font.woff2) format("woff2");font-weight:400 900;font-display:swap}</style>
@@ -257,9 +258,10 @@ footer{display:flex;flex-wrap:wrap;gap:10px 40px;justify-content:space-between}f
 <details><summary>How accurate is the data?</summary><p>It comes from the Bitcoin ledger. The price and block height are checked against a second source, and Krutez tells you when they disagree. Pending transfers can still be replaced or cancelled, so wait for confirmation. Wallet status is a judgement based on the last spend, not proof.</p></details>
 <details><summary>What happens to the addresses I check?</summary><p>They are sent to an outside Bitcoin data provider to look up the public history. <span class="ondev">Your saved items stay in your browser.</span><span class="oncloud">If you have an account, your saved wallets, agents and alerts are stored in it. Otherwise they stay in your browser.</span><span class="on"> Text you give an AI agent is sent to an outside AI service to do the job. Krutez does not keep a copy, but the service may keep logs for up to 30 days to fix faults or stop abuse. To count daily tasks, we keep a scrambled code made from your internet address for about a day.</span></p></details>
 </div></section>
-<footer class="band coal"><p><b style="font-size:23px"><img src="logo.png" alt="" width="56" height="56">Krutez</b>Read-only Bitcoin tracking. Not financial advice.</p><p class="small"><a href="#pricing">Pricing</a> &nbsp; <a href="audit.html">Security audit</a> &nbsp; <a href="#whitepaper">Whitepaper</a> &nbsp; <a href="#roadmap">Roadmap</a> &nbsp; <a href="#token">Token</a> &nbsp; <a href="creators.html">Creators</a> &nbsp; <a href="#faq">FAQ</a><a href="#" data-consent>Cookie choice</a></p></footer>
+<footer class="band coal"><p><b style="font-size:23px"><img src="logo.png" alt="" width="56" height="56">Krutez</b>Read-only Bitcoin tracking. Not financial advice.</p><p class="small"><a href="#pricing">Pricing</a> &nbsp; <a href="audit.html">Security audit</a> &nbsp; <a href="#whitepaper">Whitepaper</a> &nbsp; <a href="#roadmap">Roadmap</a> &nbsp; <a href="#token">Token</a> &nbsp; <a href="creators.html">Creators</a> &nbsp; <a href="#faq">FAQ</a> &nbsp; <a href="/explorer">Explorer</a> &nbsp; <a href="/terms">Terms</a> &nbsp; <a href="/privacy">Privacy</a> &nbsp; <a href="#" data-consent>Cookie choice</a></p><p class="small">Krutez is operated by OpenTech Limited, a company incorporated in the Republic of the Marshall Islands (registration number 123335).</p></footer>
 <div id="toast" role="status" hidden></div>
 
 <script src="tools.js"></script>
 <script src="app.js"></script>
-<script src="motion.js"></script></body></html>
+<script src="motion.js"></script><script src="/pwa.js"></script>
+</body></html>

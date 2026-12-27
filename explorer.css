@@ -130,3 +130,5 @@ table.fees th{font-size:12.5px;color:var(--mid);text-transform:uppercase;letter-
 .legend{font-size:13px;color:var(--mid)}.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin:0 4px 0 8px}.legend .k1{background:var(--ember)}.legend .k2{background:var(--mid)}
 .chead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.chead h2{margin:0}
 .tabs.small{margin:0}.tabs.small button{padding:6px 11px;font-size:13px}
+.legal{max-width:760px}.legal h2{margin:26px 0 8px;font-size:19px}.legal ul{padding-left:20px}.legal li{margin:0 0 6px}.legal p,.legal li{line-height:1.6}
+.install{margin-left:auto}
