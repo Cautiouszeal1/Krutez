@@ -7,7 +7,7 @@
 const B = require('./_lib/btc.js');
 const T = require('./_lib/tokens.js');
 const Wd = require('./_lib/world.js');
-const { host, ip } = require('./_lib/guard.js');
+const { host, ip, accountsOpen } = require('./_lib/guard.js');
 
 const env = process.env;
 const hasDb = () => Boolean((env.KV_REST_API_URL || env.UPSTASH_REDIS_REST_URL) && (env.KV_REST_API_TOKEN || env.UPSTASH_REDIS_REST_TOKEN));
@@ -65,7 +65,7 @@ const ops = {
     return {
       data: {
         status: bitcoin === 'online' ? 'ok' : 'degraded', bitcoin, height,
-        accountsStorage: hasDb() ? 'server' : 'browser', ai: hasAi() ? 'configured' : 'not configured',
+        accountsStorage: hasDb() && accountsOpen() ? 'server' : 'browser', ai: hasAi() ? 'configured' : 'not configured',
         chains: { bitcoin: bitcoin === 'online' ? 'live' : 'unavailable', ethereum: 'tokens only', solana: 'tokens only' },
         tokenProvider: 'public nodes', builtInAnalyst: true
       }, source: 'Krutez', cached: false

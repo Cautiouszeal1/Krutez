@@ -269,7 +269,7 @@ let stuck='',shown=[];const wals=()=>{if(!KZ){$('wmsg').textContent='The wallet 
  $('wals').innerHTML=shown.map((w,i)=>`<li><button type="button" data-w="${i}">${/^data:image\/(png|svg\+xml|webp|jpeg|gif)[;,]/.test(w.icon||'')?`<img src="${esc(w.icon)}" alt="">`:`<i aria-hidden="true">${esc(w.name[0]||'W')}</i>`}${esc(w.name)}<small>${CH[w.chain]}</small></button></li>`).join('');
  if(!$('wmsg').dataset.hold)$('wmsg').textContent=shown.length?'':phone?'':why==='login'?'No wallet was found in this browser. Install one from its official website, then press Look again. You can also use a username.':'No Bitcoin wallet was found in this browser. You can paste your address instead.';
  $('wopen').hidden=!phone||!!shown.length};
-const wopen=w=>{why=w;wtok++;menu(false);$('dt').textContent=WT[w][0];$('wintro').textContent=WT[w][1];$('wayin').hidden=$('authform').hidden=$('links').hidden=$('codebox').hidden=true;$('wview').hidden=false;$('wmsg').textContent='';delete $('wmsg').dataset.hold;$('wback').textContent=w==='login'&&!me?'Back':'Close';
+const wopen=w=>{if(w==='login'&&!ACC)return;why=w;wtok++;menu(false);$('dt').textContent=WT[w][0];$('wintro').textContent=WT[w][1];$('wayin').hidden=$('authform').hidden=$('links').hidden=$('codebox').hidden=true;$('wview').hidden=false;$('wmsg').textContent='';delete $('wmsg').dataset.hold;$('wback').textContent=w==='login'&&!me?'Back':'Close';
  if(KZ)$('wlinks').innerHTML=KZ.wallets.open(location.origin+'/?connect='+w).filter(l=>w==='login'||/Bitcoin/.test(l[1])).map(l=>`<a class="btn" href="${esc(l[2])}" rel="noopener">${l[0]}</a>`).join('');
  if(!$('dlg').open)$('dlg').showModal();wals();const t=wtok;[300,900,2000].forEach(ms=>setTimeout(()=>{if(t===wtok&&!$('wview').hidden)wals()},ms))};
 const hold=t=>{$('wmsg').dataset.hold='1';$('wmsg').textContent=t},free=()=>{delete $('wmsg').dataset.hold;$('wals').querySelectorAll('button').forEach(b=>b.disabled=false);$('wback').textContent=why==='login'&&!me?'Back':'Close'};
@@ -300,15 +300,19 @@ let asked='';$('restore').onchange=async e=>{const f=e.target.files[0];e.target.
   if(v.wallet){wopen('login');hold('Backup added. Now connect the same wallet to open it.')}else{$('un').value=v.name;if(!had||had.rev<v.rev)$('hint').textContent='Backup added. Enter its password to open it.';$('pw').focus()}}catch{say('That is not a Krutez backup file.')}};
 $('mvform').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button'),er=$('mverr');er.textContent='';b.disabled=true;b.textContent='Turning on sync…';try{const s=session();if(!s)throw Error('Please log in again.');const p=$('mvp').value;try{await unwrap(p,s.v.w1)}catch{throw Error('The password is wrong.')}const d=await remote('signup',{name:$('mvn').value,password:p});const a=vaults();delete a[s.v.name];try{localStorage.setItem(VK,JSON.stringify(a))}catch{}gone();own='';local=false;signedIn(d,true);e.target.reset();showCode(d.code);toast('Sync is on. Log in on any device.')}catch(x){er.textContent=x.message}b.disabled=false;b.textContent='Turn on sync'};
 
-/* start: open the device account at once, then ask the server, for at most 8 seconds */
-let booted=Promise.resolve();const boot=()=>{document.body.classList.add('acct');let s=session();const ask=new URLSearchParams(location.search).get('connect');
- try{if(sessionStorage.getItem('krutez-out')){sessionStorage.removeItem('krutez-out');toast('You were logged out, so your data was taken off this device. Log in to see it again.')}}catch{}
- if(s?.v.k&&!s.v.open){s=null;gone();wipe();toast('Krutez now locks wallet accounts. Log in with your wallet once more to open yours.')} /* made before wallet accounts were locked */
- const land=()=>{if(me&&prefs.first&&(!location.hash||location.hash==='#'))location.hash='dashboard';route()};
- booted=(async()=>{if(s)try{const d=await opened(s.v,s.raw);local=true;signedIn(d);land()}catch{gone()}
-  try{const r=await fetch('/api/account',{signal:AbortSignal.timeout(8000)}),d=await r.json();if(!d.ready)return;cloud=true;try{localStorage.setItem('krutez-cloud','1')}catch{}document.body.classList.add('cloud');if(me)return;local=false;if(d.user)signedIn(d);else if(own)wipe();land()}
-  catch{if(!me&&load('krutez-cloud',0)){cloud=true;local=false;document.body.classList.add('cloud')}}})();
- if(ask&&Object.hasOwn(WT,ask)){history.replaceState(null,'',location.pathname+location.hash);if(!me)setTimeout(()=>wopen(ask),300);else if(ask!=='login')wopen(ask)}};
+/* start: ask the server whether accounts are open. They open with the paid plans (the KRUTEZ_ACCOUNTS setting on the server).
+   While they are closed, Krutez works without logging in: no login button, no account is opened, and accounts already saved
+   in this browser are left as they are, to open again later. Connecting a wallet to check it or watch it still works. */
+let booted=Promise.resolve(),ACC=false;const boot=()=>{const ask=new URLSearchParams(location.search).get('connect');
+ if(ask){history.replaceState(null,'',location.pathname+location.hash);if(ask!=='login'&&Object.hasOwn(WT,ask))setTimeout(()=>wopen(ask),300)}
+ booted=(async()=>{let d=null;try{const r=await fetch('/api/account',{signal:AbortSignal.timeout(8000)});d=await r.json()}catch{}
+  if(!d||d.open!==true)return;ACC=true;$('acct').hidden=false;document.body.classList.add('acct');let s=session();
+  try{if(sessionStorage.getItem('krutez-out')){sessionStorage.removeItem('krutez-out');toast('You were logged out, so your data was taken off this device. Log in to see it again.')}}catch{}
+  if(s?.v.k&&!s.v.open){s=null;gone();wipe();toast('Krutez now locks wallet accounts. Log in with your wallet once more to open yours.')} /* made before wallet accounts were locked */
+  const land=()=>{if(me&&prefs.first&&(!location.hash||location.hash==='#'))location.hash='dashboard';route()};
+  if(s)try{const o=await opened(s.v,s.raw);local=true;signedIn(o);land()}catch{gone()}
+  if(d.ready){cloud=true;try{localStorage.setItem('krutez-cloud','1')}catch{}document.body.classList.add('cloud');if(!me){local=false;if(d.user)signedIn(d);else if(own)wipe();land()}}
+  if(ask==='login'&&!me)wopen('login')})()};
 $('cp').onclick=()=>navigator.clipboard.writeText($('code').textContent).then(()=>$('cp').textContent='Copied').catch(()=>$('cp').textContent='Select the code to copy it');
 $('saved').onclick=()=>{$('code').textContent='';$('cp').textContent='Copy code';$('dlg').close()};
 $('logout').onclick=async()=>{clearTimeout(timer);$('logout').disabled=true;try{if(me)await call('save',{user:me,rev,data:snap()}).catch(()=>{});await call('logout')}catch(x){return toast(x.message)}finally{$('logout').disabled=false}signedOut();wipe();local=!cloud;toast('You are logged out')};

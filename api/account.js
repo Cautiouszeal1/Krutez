@@ -3,13 +3,13 @@
 const crypto = require('crypto');
 const { promisify } = require('util');
 const { wallet: readWallet, verify, toChecksum } = require('./_lib/verify.js');
-const { host, sameSite, ip, body, COOKIE, cookie, sessionKey, userKey } = require('./_lib/guard.js');
+const { accountsOpen, host, sameSite, ip, body, COOKIE, cookie, sessionKey, userKey } = require('./_lib/guard.js');
 const scrypt = promisify(crypto.scrypt);
 
 const env = process.env;
 const DB = () => env.KV_REST_API_URL || env.UPSTASH_REDIS_REST_URL;
 const DB_TOKEN = () => env.KV_REST_API_TOKEN || env.UPSTASH_REDIS_REST_TOKEN;
-const ready = () => Boolean(DB() && DB_TOKEN());
+const ready = () => accountsOpen() && Boolean(DB() && DB_TOKEN());
 const KNOWN = '__Host-krutez-known', DAYS = 30;
 
 class Problem extends Error { constructor(status, message, extra) { super(message); this.status = status; this.extra = extra; } }
@@ -249,12 +249,14 @@ module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   try {
     if (req.method === 'GET') {
-      if (!ready() || !host(req)) return res.status(200).json({ ready: false, user: null });
+      if (!accountsOpen()) return res.status(200).json({ ready: false, open: false, user: null });
+      if (!ready() || !host(req)) return res.status(200).json({ ready: false, open: true, user: null });
       const me = await whoami(req);
-      return res.status(200).json({ ready: true, ...(me ? profile(me.name, me, me.user.wallet) : { user: null }) });
+      return res.status(200).json({ ready: true, open: true, ...(me ? profile(me.name, me, me.user.wallet) : { user: null }) });
     }
     if (req.method !== 'POST') throw new Problem(405, 'Not allowed.');
     if (!sameSite(req)) throw new Problem(403, 'Open this from the Krutez website.');
+    if (!accountsOpen()) throw new Problem(403, 'Accounts will open with the paid plans. Everything on Krutez works without one today.', { code: 'ACCOUNTS_CLOSED' });
     if (!ready()) throw new Problem(503, 'Accounts are not switched on yet.');
     const b = body(req, 400000);
     if (!b || !Object.prototype.hasOwnProperty.call(actions, b.action)) throw new Problem(400, 'The request could not be read.');

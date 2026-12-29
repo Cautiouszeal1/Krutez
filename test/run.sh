@@ -18,8 +18,9 @@ node cache.js
 if node -e "require('playwright')" 2>/dev/null && [ -x /usr/bin/google-chrome ]; then node paylink.js; fi
 node rules.js
 node signatures.js
-node limits.js
-node server.js & P=$!
+KRUTEZ_ACCOUNTS=on node limits.js
+node closed.js
+KRUTEZ_ACCOUNTS=on node server.js & P=$!
 trap 'kill $P' EXIT
 sleep 2
-node security.js
+KRUTEZ_ACCOUNTS=on node security.js

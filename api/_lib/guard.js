@@ -29,4 +29,7 @@ const cookie = (req, name = COOKIE) => { const m = new RegExp('(?:^|;\\s*)' + na
 const sessionKey = token => 'kz:s:' + crypto.createHash('sha256').update(token).digest('hex');
 const userKey = name => 'kz:u:' + name;
 
-module.exports = { host, sameSite, ip, body, COOKIE, cookie, sessionKey, userKey };
+// Accounts (sign-up, login, sync) open with the paid plans. Until KRUTEZ_ACCOUNTS is set to "on", they are closed.
+const accountsOpen = () => process.env.KRUTEZ_ACCOUNTS === 'on';
+
+module.exports = { accountsOpen, host, sameSite, ip, body, COOKIE, cookie, sessionKey, userKey };

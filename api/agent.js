@@ -2,7 +2,7 @@
 // Free service: set GROQ_API_KEY. The usage counter database is optional there, because a free plan cannot run up a bill.
 // Paid service with web search: set ANTHROPIC_API_KEY. It refuses to run without the counter database.
 const crypto = require('crypto');
-const { sameSite, ip: visitor, body, cookie, sessionKey, userKey } = require('./_lib/guard.js');
+const { accountsOpen, sameSite, ip: visitor, body, cookie, sessionKey, userKey } = require('./_lib/guard.js');
 const B = require('./_lib/btc.js');
 
 const env = process.env;
@@ -11,6 +11,7 @@ const KEY = () => env.GROQ_API_KEY || env.ANTHROPIC_API_KEY;
 const DB = () => env.KV_REST_API_URL || env.UPSTASH_REDIS_REST_URL;
 const DB_TOKEN = () => env.KV_REST_API_TOKEN || env.UPSTASH_REDIS_REST_TOKEN;
 const hasDb = () => Boolean(DB() && DB_TOKEN());
+const accts = () => hasDb() && accountsOpen(); // accounts get their own share of AI tasks only once accounts are open
 const ready = () => Boolean(KEY() && (FREE() || hasDb()));
 const MAX_INPUT = () => FREE() ? 8000 : 20000; // the free plan allows about 8,000 tokens a minute
 const limit = (name, fallback) => { const n = parseInt(env[name], 10); return n >= 0 ? n : fallback; };
@@ -32,7 +33,7 @@ const redis = async commands => {
 
 // The account that is logged in, or ''.
 const member = async req => {
-  const token = hasDb() && cookie(req); if (!token) return '';
+  const token = accts() && cookie(req); if (!token) return '';
   const [raw] = await redis([['GET', sessionKey(token)]]), s = raw && JSON.parse(raw); if (!s) return '';
   const [u] = await redis([['GET', userKey(s.name)]]);
   return u && JSON.parse(u).v === s.v ? s.name : '';
@@ -43,8 +44,8 @@ const member = async req => {
 // The other half is kept for accounts. Each account has its own allowance, and one address can't use more than three of them.
 const counters = (req, name) => {
   const now = new Date().toISOString(), day = now.slice(0, 10), id = s => crypto.createHmac('sha256', KEY()).update(day + s).digest('hex').slice(0, 24);
-  const each = limit('VISITOR_LIMIT', FREE() ? 8 : 10), all = limit('DAILY_LIMIT', FREE() ? 80 : 100), share = hasDb() ? Math.ceil(all / 2) : all;
-  const mine = 'You have used all your free AI tasks for today. They reset at midnight UTC.', join = hasDb() ? ' Log in to use the tasks kept for accounts.' : '';
+  const each = limit('VISITOR_LIMIT', FREE() ? 8 : 10), all = limit('DAILY_LIMIT', FREE() ? 80 : 100), share = accts() ? Math.ceil(all / 2) : all;
+  const mine = 'You have used all your free AI tasks for today. They reset at midnight UTC.', join = accts() ? ' Log in to use the tasks kept for accounts.' : '';
   return [
     ...(name ? [
       ['krutez:m:' + day + ':' + id('account ' + name), each, mine],
