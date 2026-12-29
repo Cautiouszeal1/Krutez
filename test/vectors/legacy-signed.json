@@ -1,0 +1,146 @@
+[
+ {
+  "kind": "p2pkh-uncompressed",
+  "address": "17HivF1qAddq218h33N2bHvysaiw9ptXtZ",
+  "message": "Krutez",
+  "signature": "HLU+bBhEbiJVSXKIYJ6wSnAVIDXQkkR7ADD0e0Fzr9eqIDfLJIhOuz4lOJ/2RMfBndGPAVqkrFZ/ehYTedEil9k="
+ },
+ {
+  "kind": "p2pkh",
+  "address": "19sY8HNZTDqatRRYVr9aY1dFySy6pEU4zQ",
+  "message": "Krutez",
+  "signature": "H6lNmFLiCyOoZXGRLprFAJ2TFjjiL7Njmt/4Gbhk7EOORcZHZSBE8PGPYU1aDrTXWBWjseEbfM1HoHLxkEaTkeA="
+ },
+ {
+  "kind": "p2sh-p2wpkh",
+  "address": "36WPxhWi7zPcGeXz2Hbzpd1pHxNWneN82z",
+  "message": "Krutez",
+  "signature": "JC/GwjvKw0eUHG3KIBdRdYDKrBPsuWGB/RTazCfdADLxaD6rjRiQKU6E3N9aTR1qVDBQC5I6TXusnnkrP/5/v1g="
+ },
+ {
+  "kind": "p2wpkh",
+  "address": "bc1qv98ujchvdahu8wx9ehq7pfwu9l9rj58rsnx6yn",
+  "message": "Krutez",
+  "signature": "KDHTESlOcyqMRfAWTDJI4fcwuStPdby66YgbENwAD3VsDqBq9fSJSte5K4Yr5hypcp8311Ekzb1aykrf3SWVztA="
+ },
+ {
+  "kind": "p2pkh-uncompressed",
+  "address": "1BTcgJqgSQwRzdgyGF2xVC1cwcgcUZyQF1",
+  "message": "",
+  "signature": "G7sY6ZY+IBrAHJH+DfchPrFz4FSP31+oPdmxp3GkzFiIXYCLSSg3Tdj70TsUvNodu0Xs5dA6RZgiTrEppP/BhYA="
+ },
+ {
+  "kind": "p2pkh",
+  "address": "1D4QS2DbLvRJmTLxHS357WpBHvT5wNuNqD",
+  "message": "",
+  "signature": "Hy3etjuIhsiHU6omHJ8c3WFiFgveCyZQiNAjjF3OijdEFKx6jL/4lPF2czZkeQEB3YOu1JhLN8yPPm8cqmnkbD8="
+ },
+ {
+  "kind": "p2sh-p2wpkh",
+  "address": "36sLuJFgGi3mfbGpnvuxHQwrpdK8o7L1u3",
+  "message": "",
+  "signature": "JBamQheiaGyJvMQtyQi+S53zWeeM4IOBwzeWhumeFQCRP/DFUYzvIGV1YSeWNcXqiTJjNXU3IUxNdmpApV7U3JU="
+ },
+ {
+  "kind": "p2wpkh",
+  "address": "bc1qs3r9z8q7v96yet0rxe8jvt7nvdf03n889hyezv",
+  "message": "",
+  "signature": "KElLMO5++ytORXYpfpO0poa5M3aOMnR/gbe3GZ0V9QabJ3wdM4HF57GeWbZ/KGHbkc7Y3tijK2EHAmoGeuNOtR0="
+ },
+ {
+  "kind": "p2pkh-uncompressed",
+  "address": "1L75HFbugPpzUeDEjQ4BzCeK1MXuFSJotQ",
+  "message": "I own this address",
+  "signature": "GxAb2vrZ16LU9cj4t0GGyL/YGdXVWXMZdycq/GJ4ICuWKFCNd4cILHXaRpHiLhCWSXBm21k+cYiFZuV3YeQZlyM="
+ },
+ {
+  "kind": "p2pkh",
+  "address": "1E4tFkGejqgaUD4R7Rd6TdcttNdhkS9Gqv",
+  "message": "I own this address",
+  "signature": "H/AmG66HeqKbiTOVSH5myF0HnMT9iYN7pM50SrgwTqzsaFr9kemTjTJ/6Fz887C5VlHUdfxu3Kuzomx1xcX5Eyg="
+ },
+ {
+  "kind": "p2sh-p2wpkh",
+  "address": "36XYRbt123ze5ymcj2Xyxqpg3Fz4sQzURH",
+  "message": "I own this address",
+  "signature": "JIuwxjwPE79EEcb6nuix/VznPdLP/DuiRUqOgvnN/X8IEWLGWPgC1KlrkK72fNNWIIbMF4Egy0Ux5fu6jr5TvtU="
+ },
+ {
+  "kind": "p2wpkh",
+  "address": "bc1q3a264lm7putzycs59deuanqnur9353q2t6lpww",
+  "message": "I own this address",
+  "signature": "JzMTFfsZWXkMiPTe//XLPm06SSXOwyoUskRvNlTs+QXPDwXIe5KGpK01llh2rd1c57/uWXPfreieja7GL62jVAA="
+ },
+ {
+  "kind": "p2pkh-uncompressed",
+  "address": "1KNSJfUR9S2fpbUtMvMWLgxngD3rNtJPAU",
+  "message": "héllo ✓ 日本",
+  "signature": "GzgCxyEVgX+oOLu3qt2sPY4XasWLzkUx+nuFfhS9nKjdIqEybN6+5DdXZGmyyTKUHtoErNnvZ4wo1lci4EEKyDY="
+ },
+ {
+  "kind": "p2pkh",
+  "address": "1CShS5kUknNJxbqwSpCcRxLGThToTsVruW",
+  "message": "héllo ✓ 日本",
+  "signature": "H6DxvhLXFguy/ynCsev9aspe0D8RQj5WjmDgefdCw3W8QmHydzHO9X+B8oCUgKxUWhx0IXUq5c/egBe4+KkqqKk="
+ },
+ {
+  "kind": "p2sh-p2wpkh",
+  "address": "3AvNQceP7XC4c9NFABaJ1F6PLW75ZesVNP",
+  "message": "héllo ✓ 日本",
+  "signature": "I1OPNelOa/ioGoYijPMCcotaZLj2VG9fk3HeKPh2Qh1fYJxCatORnHYdlcAj4ytdL4KH8VjOlhI/2UU1bhcZKq0="
+ },
+ {
+  "kind": "p2wpkh",
+  "address": "bc1q0kzc3vn3tkgafh8kqkfel39mmje37xfx2jee7p",
+  "message": "héllo ✓ 日本",
+  "signature": "JxBfskIcywxaKhLd1Ttp3sCwVFm8/mFp5yknHfGSouHbKObHQqraNRAhs9uEYZQEnDPMwSGSVWDVE06gr4OaxV8="
+ },
+ {
+  "kind": "p2pkh-uncompressed",
+  "address": "1FZKRPYbr9zDqzwhw8phg3eWmR7GyVubfj",
+  "message": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "signature": "G9qB6TYiB4XVIJe1Pv+8hUrVN9Ru4yTNieDAUC/mrwKoH1fxmnLuZw/2o8fKwe768aE3+8GlamhzmUYy9bM7oM4="
+ },
+ {
+  "kind": "p2pkh",
+  "address": "12cwD8vMWemxPGWPiqL9ShmF56VUHyiZqQ",
+  "message": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "signature": "H5j1l5LxeXw53jBnh6Aze++RA4Ht903xub5+q3uGHxZEWEe0Kd3jucfvlU1e9bvickL0S5c35fbxGjDMK0YT8IE="
+ },
+ {
+  "kind": "p2sh-p2wpkh",
+  "address": "36KLgUkUWbfehjqhjn7JTLqEXP2LEg5fmU",
+  "message": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "signature": "IyEyCviWVAJmAj7OuxDUVngrni9K7GCZ8LYe/bh8CJ1wPMnLDh+e52kTaX1W0YVEkAmyhoKZxd61xCG5UOZS058="
+ },
+ {
+  "kind": "p2wpkh",
+  "address": "bc1qz8p7lg8mes269xzmk5rmykzlm48fjaa2j4rwnx",
+  "message": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "signature": "JwGv1hkt3rmepTsZLulB7c+47wB2br5cV+GEOogtYzfSUIJoczWsp/C8wKDfO6RsByeLMsUfPCPRUggX+s82RwM="
+ },
+ {
+  "kind": "p2pkh-uncompressed",
+  "address": "1HMnfthVwZXpXFpzqPMKeKPCNKE9fNTq4K",
+  "message": "Line one\nLine two",
+  "signature": "G/tbP2WzsYy3Kdfv4f2T2EVWkouoDiJRILn2bjrrb0eMCw4EQww0o8P9DJLOsXaCodQhzidHwBXt+G1Kvw5ndkg="
+ },
+ {
+  "kind": "p2pkh",
+  "address": "1EYxkd2vpSbaevfQ92QmRyouJzXFpSABnP",
+  "message": "Line one\nLine two",
+  "signature": "H0vrz/wvqbnVdf0rOQmDKkwk/Rhk6vYXIjnDCP1w7dgqUWbVotUTawrIh/5NoT+R5dl/AhIE7fB54INl7+VNbP8="
+ },
+ {
+  "kind": "p2sh-p2wpkh",
+  "address": "3BiwaEEpf7WtkUCEUSQsna9g9DkTCvHBG3",
+  "message": "Line one\nLine two",
+  "signature": "I6avUjc02+5GrmAiASNi0V1X76wlH1+ahHwnp6/hmDQCAfxtRRf2J4I85VXo/EtmF9rV+P7PrSqq8AJu6PtLkvI="
+ },
+ {
+  "kind": "p2wpkh",
+  "address": "bc1qjjj3rjegk6p2mhaumntwk3w5ehvnr43lqp0tda",
+  "message": "Line one\nLine two",
+  "signature": "Jx/pFxchFIWgodwnduWERqdTWUmSs0PHr6QUI4LZxRR6AYiNlRprKy8OTeYfDX8YrYY/ujhJVMKIXcZ+GVH2FXg="
+ }
+]

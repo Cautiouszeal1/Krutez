@@ -344,10 +344,6 @@
         [['Next block', f.fastest], ['About 30 minutes', f.halfHour], ['About 1 hour', f.hour], ['No hurry', f.economy]].map(([k, v]) => h('tr', null, h('td', null, k), h('td', null, rate(v)), h('td', null, Amt(String(Math.ceil(v * vb)))))))), h('p', { class: 'sub' }, 'An estimate. Your wallet shows the exact size before you send.'));
     };
     [type, ins, outs].forEach(e => e.addEventListener('input', calc));
-    const hv = halving(tip);
-    const conv = h('input', { type: 'text', inputmode: 'decimal', value: '0.001', 'aria-label': 'Amount in BTC' }), convOut = h('p', { 'aria-live': 'polite' });
-    const doConv = () => { const s = conv.value.trim(); if (!/^\d{1,8}(\.\d{1,8})?$/.test(s) || Number(s) > 21e6) { convOut.textContent = 'Type an amount in BTC, up to 8 decimals.'; return; } const [w, fr = ''] = s.split('.'), sats = BigInt(w) * 100000000n + BigInt(fr.padEnd(8, '0')); convOut.textContent = sats.toLocaleString('en-US') + ' sats' + (price ? ' · ' + usdText(sats.toString()) : ''); };
-    conv.addEventListener('input', doConv);
     const vbox = h('textarea', { rows: 4, class: 'mono', style: 'width:100%;padding:10px;border-radius:7px;border:1px solid var(--line);background:var(--field);color:var(--ink)', placeholder: 'Paste a raw transaction in hex (from your wallet, before or after sending)', 'aria-label': 'Raw transaction hex' });
     const vres = h('div', { class: 'res', 'aria-live': 'polite' });
     const vbtn = h('button', { type: 'button', onclick: async () => {
@@ -357,10 +353,9 @@
     } }, 'Work out the ID');
     show(h('a', { class: 'back', href: '#/tools' }, '← Tools'), h('h1', null, 'More tools'),
       h('section', { class: 'card' }, h('h2', null, 'Fee calculator'), h('div', { class: 'calc' }, h('label', null, 'Payment type', type)), custom, out),
-      h('section', { class: 'card' }, h('h2', null, 'Halving countdown'), kv([['Current block', n(tip)], ['Next halving', 'Block ' + n(hv.next)], ['Blocks to go', n(hv.left)], ['Estimated date', new Date(Date.now() + hv.left * 600000).toLocaleDateString(undefined, { dateStyle: 'long' }) + ' (at 10 minutes a block)'], ['New coins per block now', Amt(hv.subsidy.toString())], ['After the halving', Amt(hv.after.toString())]])),
-      h('section', { class: 'card' }, h('h2', null, 'BTC to sats'), h('div', { class: 'calc' }, h('label', null, 'Amount in BTC', conv)), convOut),
+      h('section', { class: 'card' }, h('h2', null, 'Also in tools'), h('div', { class: 'pager' }, h('a', { class: 'btn alt', href: '#/tools/clock' }, 'Halving and difficulty clock'), h('a', { class: 'btn alt', href: '#/tools/convert' }, 'Sats converter'), h('a', { class: 'btn alt', href: '#/tools/stuck' }, 'Fix a stuck payment'))),
       h('section', { class: 'verify' }, h('h3', null, 'Transaction ID from raw data'), h('p', { class: 'sub' }, 'Works out the ID of a raw transaction on this device, without sending it anywhere. Useful to check what your wallet is about to broadcast.'), vbox, h('p', null), vbtn, vres));
-    calc(); doConv();
+    calc();
   }
 
 
@@ -491,15 +486,29 @@
 
   async function toolsHome(token) {
     const card = (href, title, text) => h('a', { class: 'tool', href }, h('b', null, title), h('span', null, text));
-    show(h('h1', null, 'Bitcoin tools'), h('p', { class: 'sub' }, 'Free tools that work with live Bitcoin data. Nothing is stored, and Krutez never asks for your keys or seed phrase.'),
+    const X = window.KXT ? window.KXT.LIST : [];
+    show(h('h1', null, 'Bitcoin tools'), h('p', { class: 'sub' }, 'Free tools that work with live Bitcoin data. Nothing is stored on Krutez, and Krutez never asks for your keys or seed phrase.'),
+      h('h2', { class: 'grp' }, 'Send and receive'),
       h('div', { class: 'tools' },
         card('#/track', 'Track a payment', 'Did it arrive? How many confirmations? Is it stuck, and what can you do?'),
         card('#/request', 'Request a payment', 'Make a QR code and link for an exact amount, then watch it arrive.'),
         card('#/check', 'Before you send', 'Check the address, amount and fee before you press send.'),
-        card('#/savings', 'Savings calculator', 'What saving a little every week or month would be worth today.'),
-        card('#/tools/fees', 'Fee calculator', 'What sending costs right now, by wallet type.'),
-        card('#/tools/more', 'More tools', 'BTC to sats, halving countdown, and a transaction ID from raw data.')));
+        X.filter(x => ['stuck', 'timing', 'lightning'].includes(x[0])).map(x => card('#/tools/' + x[0], x[1], x[2])),
+        card('#/tools/fees', 'Fee calculator', 'What sending costs right now, by wallet type, and a transaction ID from raw data.')),
+      h('h2', { class: 'grp' }, 'Keep your Bitcoin safe'),
+      h('div', { class: 'tools' }, X.filter(x => ['health', 'message', 'backup'].includes(x[0])).map(x => card('#/tools/' + x[0], x[1], x[2]))),
+      h('h2', { class: 'grp' }, 'Watch and plan'),
+      h('div', { class: 'tools' }, X.filter(x => ['watch', 'clock', 'mining', 'convert'].includes(x[0])).map(x => card('#/tools/' + x[0], x[1], x[2])),
+        card('#/savings', 'Savings calculator', 'What saving a little every week or month would be worth today.')));
   }
+
+  // Helpers shared with explorer-tools.js.
+  const K = {
+    h, api, show, fail, kv, n, Amt, rate, when, ago, copy, stat, tick, btcPlain,
+    get route() { return route; }, getPrice: () => price,
+    amtText: s => amt(s), btc: sats => btcText(sats.toString()) + ' BTC',
+    back: () => h('a', { class: 'back', href: '#/tools' }, '← Tools')
+  };
 
   // Track a payment: a transaction ID or an address.
   async function trackPage(id, token) {
@@ -537,6 +546,7 @@
         kidsA.push(h('div', { class: 'advice' }, h('h3', null, 'How to speed it up'),
           t.rbf ? h('p', null, h('b', null, 'The sender can replace it with a higher fee.'), ' This transaction allows it (replace-by-fee). In their wallet, look for "Speed up" or "Bump fee"', target ? ' and choose about ' + rate(target) + '.' : '.') : h('p', null, 'This transaction does not allow the sender to replace it with a higher fee.'),
           h('p', null, h('b', null, 'The receiver can pull it through'), ' by spending the coins they are receiving with a high fee (called child-pays-for-parent), if their wallet supports it.'),
+          h('p', null, h('a', { class: 'btn', href: '#/tools/stuck/' + t.txid }, 'Work out the exact fee to speed it up')),
           h('p', { class: 'warnline' }, 'Nobody can speed it up for a payment by message. Anyone offering that is running a scam.')));
       }
       kids.push(h('section', { class: 'card status wait' }, kidsA));
@@ -743,6 +753,7 @@
       else if (kind === 'world') { document.title = 'Bitcoin around the world · Krutez'; await worldPage(token); }
       else if (kind === 'news') { document.title = 'Bitcoin news · Krutez'; await newsPage(token); }
       else if (kind === 'tools' && (id === 'fees' || id === 'more')) { document.title = 'Bitcoin tools · Krutez'; await toolsPage(token); }
+      else if (kind === 'tools' && id && window.KXT && window.KXT.has(id)) { document.title = window.KXT.title(id) + ' · Krutez'; await window.KXT.pages[id](K, parts.slice(2), token); }
       else if (kind === 'tools') { document.title = 'Bitcoin tools · Krutez'; await toolsHome(token); }
       else if (kind === 'track') { document.title = 'Track a payment · Krutez'; await trackPage(id, token); }
       else if (kind === 'request') { document.title = 'Request a payment · Krutez'; await requestPage(token); }

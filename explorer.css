@@ -149,3 +149,27 @@ table.fees th{font-size:12.5px;color:var(--mid);text-transform:uppercase;letter-
 .gmini{display:grid;grid-template-columns:1fr;gap:10px;text-decoration:none;background:var(--bar);color:#eceae5}.gmini .sub{color:#b8b4ac}.gmini .btn.alt{background:#3a3835;color:#fff}
 .gmini:hover{outline:2px solid var(--hot)}.gm{max-width:300px;width:100%;margin:0 auto}.globe.mini{cursor:pointer}
 .gmini{align-content:space-between}.gm{align-self:center}
+/* everyday tools (explorer-tools.js) */
+.grp{font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--mid);margin:22px 0 10px}
+.field{width:100%;box-sizing:border-box;font:inherit;padding:10px;border-radius:7px;border:1px solid var(--line);background:var(--field);color:var(--ink)}
+textarea.mono{font-family:var(--mono);font-size:13.5px}
+.form label{display:grid;gap:4px;font-weight:650;font-size:13.5px;margin:0 0 10px}
+.form input{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:7px;background:var(--field);color:var(--ink)}
+.blist{margin:6px 0;padding-left:20px}.blist li{margin:5px 0}
+.warnlist li::marker{color:var(--hot)}
+.status.bad{border-left:5px solid var(--bad)}
+.good{color:var(--good)}.badtx{color:var(--bad)}
+.heat{display:grid;grid-template-columns:34px repeat(24,1fr);gap:2px;font-size:11px;margin:8px 0}
+.heat .hx{color:var(--mid);text-align:left}.heat .hy{color:var(--mid);font-weight:650;align-self:center}
+.heat .hc{aspect-ratio:1;border-radius:3px;background:color-mix(in srgb,var(--ember) calc(var(--k) * 100%),var(--field))}
+.heat .hc.none{background:var(--card2)}
+.clock{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.clock div{background:var(--field);border-radius:10px;padding:10px 14px;min-width:72px;text-align:center}
+.clock b{display:block;font-size:32px;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.02em}.clock span{font-size:12px;color:var(--mid);text-transform:uppercase;letter-spacing:.06em}
+.checks li{margin:0 0 8px}.checks label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:9px;background:var(--field);cursor:pointer}
+.checks input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--ember)}
+.conv input{font-size:18px}
+@media (max-width:560px){.heat{grid-template-columns:28px repeat(24,1fr);gap:1px;font-size:9px}.clock b{font-size:26px}.clock div{min-width:58px;padding:8px 10px}}
+@media print{.bar,.search,footer,.pager,.back,#tick{display:none!important}.card{break-inside:avoid}}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 0 6px}.tw table{min-width:100%}
+.clock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.clock div{min-width:0}
+@media (max-width:560px){.tw .fees{font-size:13px}.tw .fees th,.tw .fees td{padding:7px 6px}}

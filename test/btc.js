@@ -90,7 +90,11 @@ const fx = {
   '/v1/prices': { USD: 46000 },
   '/v1/fees/recommended': { fastestFee: 3, halfHourFee: 2, hourFee: 1, economyFee: 1 },
   '/v1/difficulty-adjustment': { difficultyChange: -5.2, remainingBlocks: 400, estimatedRetargetDate: 1798337315680, previousRetarget: -7.18 },
-  '/mempool': { count: 100000, vsize: 50000000 }
+  '/mempool': { count: 100000, vsize: 50000000 },
+  ['/address/' + X + '/utxo']: [{ txid: h(1), vout: 0, value: 500, status: { confirmed: true, block_height: 100 } }, { txid: h(2), vout: 1, value: 250000, status: { confirmed: false } }, { txid: 'bad', vout: 0, value: 9 }],
+  '/v1/mining/blocks/fee-rates/1w': Array.from({ length: 60 }, (_, i) => ({ avgHeight: 1000 - i, timestamp: 1798000000 - i * 600, avgFee_10: 1, avgFee_50: 2 + (i % 3), avgFee_90: 9 })),
+  '/v1/mining/hashrate/3d': { currentHashrate: 9.0158e20, currentDifficulty: 126670117964737.3 },
+  '/v1/mining/reward-stats/144': { startBlock: 981855, endBlock: 981998, totalReward: '45167299810', totalFee: '167299810', totalTx: '860116' }
 };
 let calls = 0, down = false;
 B.setFetch(async url => {
@@ -133,6 +137,14 @@ const call = (query, { method = 'GET', host = 'krutez.com', ip = '1.1.1.1' } = {
   t('price from two sources', r.s === 200 && r.j.data.usd === 46100 && r.j.data.sources.length === 2 && r.j.meta.source === 'Two independent price sources' && !/coinbase|mempool/i.test(JSON.stringify(r.j)), r.j);
   r = await call({ op: 'network' });
   t('network status', r.s === 200 && r.j.data.height === 105 && r.j.data.fees.fastest === 3 && r.j.data.difficulty.remainingBlocks === 400, r.j);
+  r = await call({ op: 'utxo', address: X });
+  t('unspent coins, largest first, bad rows dropped', r.s === 200 && r.j.data.count === 2 && r.j.data.items[0].valueSats === '250000' && r.j.data.items[1].confirmed === true && r.j.meta.source === 'Bitcoin network', r.j);
+  r = await call({ op: 'utxo', address: 'nope' });
+  t('unspent coins: bad address refused', r.s === 400);
+  r = await call({ op: 'feehist' });
+  t('fee history oldest first', r.s === 200 && r.j.data.points.length === 60 && r.j.data.points[0][0] < r.j.data.points[59][0] && r.j.data.fields[2] === 'median' && !/mempool/i.test(JSON.stringify(r.j)), r.j.meta);
+  r = await call({ op: 'mining' });
+  t('mining: fees per block and subsidy', r.s === 200 && r.j.data.feesPerBlockSats === Math.round(167299810 / 144) && r.j.data.subsidySats === 5000000000 && r.j.data.hashrateEhs === 901.58, r.j.data);
   r = await call({ op: 'health' });
   t('health', r.s === 200 && r.j.data.bitcoin === 'online' && r.j.data.tokenProvider === 'public nodes');
   r = await call({ op: 'token', network: 'ethereum', address: '0x12' });

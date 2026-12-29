@@ -167,7 +167,7 @@ const network = async () => {
     const fee = v(f), diff = v(d), pool = v(m);
     return {
       height: Number(v(h)), fees: fee ? { fastest: fee.fastestFee, halfHour: fee.halfHourFee, hour: fee.hourFee, economy: fee.economyFee, unit: 'sat/vB' } : null,
-      difficulty: diff ? { estimatedChangePercent: diff.difficultyChange, remainingBlocks: diff.remainingBlocks, estimatedRetargetDate: diff.estimatedRetargetDate ? new Date(diff.estimatedRetargetDate).toISOString() : null, previousChangePercent: diff.previousRetarget } : null,
+      difficulty: diff ? { estimatedChangePercent: diff.difficultyChange, remainingBlocks: diff.remainingBlocks, estimatedRetargetDate: diff.estimatedRetargetDate ? new Date(diff.estimatedRetargetDate).toISOString() : null, previousChangePercent: diff.previousRetarget, nextRetargetHeight: int(diff.nextRetargetHeight), progressPercent: num(diff.progressPercent), averageBlockSeconds: num(diff.timeAvg) !== null ? Math.round(diff.timeAvg / 100) / 10 : null } : null,
       mempool: pool ? { count: pool.count, vsize: pool.vsize } : null,
       // The same height from a second, independent provider. Within one block means they agree.
       check: h2.status === 'fulfilled' && Number.isInteger(Number(h2.value)) ? { source: 'a second, independent provider', height: Number(h2.value), agrees: Math.abs(Number(h2.value) - Number(v(h))) <= 1 } : null
@@ -388,4 +388,47 @@ const search = async q => {
   catch { throw new Problem(400, 'UNRECOGNISED', 'That is not a transaction ID, block, height or Bitcoin address.'); }
 };
 
-module.exports = { cacheBytes, raw, history, blocks, block, blockTxs, blockTxids, txHex, outspends, mempool, search, normBlock, height, blockHash, Problem, txid, address, normTx, effect, ingest, btc, toSats, tx, addressSummary, addressTxs, network, price, whales, tipHeight, setFetch, TXID, ADDRESS };
+// Unspent coins of one address, largest first. Used by the wallet health check to spot dust and work out
+// what combining coins would cost. Capped, so a very busy address can't make the answer huge.
+const utxos = async a => {
+  const addr = address(a);
+  const r = await cached('utxo:' + addr, 60000, async () => get('/address/' + addr + '/utxo'));
+  const list = Array.isArray(r.value.data) ? r.value.data : [];
+  const items = list.filter(u => TXID.test(String(u.txid || '')) && Number.isInteger(u.vout) && Number.isSafeInteger(u.value))
+    .map(u => ({ txid: u.txid, vout: u.vout, valueSats: String(u.value), confirmed: Boolean(u.status && u.status.confirmed), blockHeight: u.status && Number.isInteger(u.status.block_height) ? u.status.block_height : null }))
+    .sort((x, y) => Number(BigInt(y.valueSats) - BigInt(x.valueSats)));
+  return { data: { address: addr, count: items.length, items: items.slice(0, 500), truncated: items.length > 500 }, source: r.value.source, cached: r.cached };
+};
+
+// Fee rates paid in blocks over the last week: the median and the cheaper end, one point per group of blocks.
+const feeHistory = async () => {
+  const r = await cached('feehist', 3600000, async () => {
+    const list = await grab(PRIMARY + '/v1/mining/blocks/fee-rates/1w', 15000);
+    if (!Array.isArray(list) || list.length < 50) throw new Problem(502, 'PROVIDER_ERROR', 'Fee history is not available right now.');
+    const points = list.filter(p => Number.isSafeInteger(p.timestamp) && Number.isFinite(p.avgFee_50))
+      .map(p => [p.timestamp, num(p.avgFee_10), num(p.avgFee_50), num(p.avgFee_90), int(p.avgHeight)]).sort((a, b) => a[0] - b[0]);
+    return { points, fields: ['time', 'cheap', 'median', 'high', 'height'], unit: 'sat/vB' };
+  });
+  return { data: r.value, source: 'mempool.space', cached: r.cached };
+};
+
+// What mining earns: network hashrate and difficulty, and the fees in the last 144 blocks (about a day).
+const mining = async () => {
+  const r = await cached('mining', 600000, async () => {
+    const [h, w, t] = await Promise.allSettled([grab(PRIMARY + '/v1/mining/hashrate/3d', 10000), grab(PRIMARY + '/v1/mining/reward-stats/144', 10000), get('/blocks/tip/height')]);
+    const v = x => x.status === 'fulfilled' ? x.value : null;
+    const hr = v(h), rw = v(w), tip = v(t) ? Number(v(t).data) : null;
+    if (!hr || !Number.isFinite(hr.currentDifficulty)) throw new Problem(502, 'PROVIDER_ERROR', 'Mining data is not available right now.');
+    const blocks = rw ? Number(rw.endBlock) - Number(rw.startBlock) + 1 : null;
+    const subsidy = tip === null ? null : Math.floor(5000000000 / 2 ** Math.floor(tip / 210000));
+    return {
+      difficulty: hr.currentDifficulty, hashrateEhs: Number.isFinite(hr.currentHashrate) ? Math.round(hr.currentHashrate / 1e16) / 100 : null,
+      height: tip, subsidySats: subsidy,
+      feesPerBlockSats: rw && blocks > 0 && /^\d+$/.test(String(rw.totalFee)) ? Math.round(Number(rw.totalFee) / blocks) : null,
+      feeBlocks: blocks
+    };
+  });
+  return { data: r.value, source: 'mempool.space', cached: r.cached };
+};
+
+module.exports = { utxos, feeHistory, mining, cacheBytes, raw, history, blocks, block, blockTxs, blockTxids, txHex, outspends, mempool, search, normBlock, height, blockHash, Problem, txid, address, normTx, effect, ingest, btc, toSats, tx, addressSummary, addressTxs, network, price, whales, tipHeight, setFetch, TXID, ADDRESS };
