@@ -141,3 +141,9 @@ No secrets, tokens or personal data are recorded here.
 - Home: market cap, volume, dominance and Fear & Greed figures; halving date from the real recent block time; last-hour transfer summary; wallet check shows total sent, address type and links; Defence adds Lightning invoice and signed message checks (btc-tools.js, loaded when used); agents add three triggers (24-hour move, Fear & Greed down to / up to) with sentence parsing and two templates.
 - Dashboard: market row on the overview, whale/watchlist/alerts CSV downloads, watchlist totals, explorer link from a wallet, tool links in Utilities.
 - Explorer: market row on the overview, weekly fee chart on the mempool page, news search, publisher filters, time groups and 5-minute refresh, globe country search, show-all and CSV, Markets group in Tools, and six market feeds with freshness on Status.
+
+## 2028 paid tools are now on-chain tools; whitepaper 1.11 (29 December 2026)
+- The owner asked for paid tools that do what people do on the Bitcoin chain every day. In 2026 most daily transactions came from Runes, Ordinals, BRC-20 and timestamping, plus ordinary payments.
+- The twelve tools from 1.8 were replaced by four, all on Pro, with bulk versions on Business: Runes and Ordinals desk, Smart send (batch payments, fee bump, merging small coins), Vaults and inheritance (multisig with a time-locked recovery path) and Proof and timestamp.
+- Krutez stays non-custodial: it prepares each transaction and the user's own wallet signs it. No tool holds keys or coins.
+- The list lives once in features.py (ADV2028) and is copied into explorer-tools.js (KXT.SOON), the home page pricing section and grid, whitepaper 7.1, appendix B and the creator kit. The markets page no longer promises ETF flows for 2028.
