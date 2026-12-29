@@ -173,3 +173,5 @@ textarea.mono{font-family:var(--mono);font-size:13.5px}
 .tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 0 6px}.tw table{min-width:100%}
 .clock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.clock div{min-width:0}
 @media (max-width:560px){.tw .fees{font-size:13px}.tw .fees th,.tw .fees td{padding:7px 6px}}
+.tool.soon{border-left-color:var(--line);opacity:.92;cursor:default}.tool.soon:hover{outline:0}.tool.soon b{color:var(--mid)}
+.soontag{display:inline-block!important;font-size:11.5px;font-weight:750;letter-spacing:.05em;text-transform:uppercase;background:var(--card2);color:var(--ink)!important;padding:2px 8px;border-radius:99px;margin-bottom:8px}

@@ -95,7 +95,7 @@ No secrets, tokens or personal data are recorded here.
 - terms.html and privacy.html (at /terms and /privacy) describe what the code does. Every footer names OpenTech Limited, Marshall Islands, Reg. No. 123335. No street address is shown.
 - manifest.webmanifest, sw.js (network first, cache only when offline, never /api/), pwa.js (Install button where allowed).
 - /explorer/tx/<id>, /explorer/block/<id>, /explorer/address/<a> open the matching explorer page; explorer files use absolute paths for this.
-- Naira removed (currency choice is dollar, euro or pound). The creator kit's Africa topic was replaced by a worldwide one.
+- Currency choice is dollar, euro or pound only. The creator kit's Africa topic was replaced by a worldwide one.
 
 ## Home page refresh and richer explorer overview (27 December 2026)
 - Home: news strip under the opening section (home.js, headlines only), a new "Explore Bitcoin and use everyday tools" section after "Bitcoin right now", an "Open the explorer" button, section labels, and the security audit moved next to the token. All earlier sections and text stay. home.css is a style layer on top of the original ash design, with phone rules.
@@ -121,3 +121,7 @@ No secrets, tokens or personal data are recorded here.
 - btc-tools.js, built from src/btctools.js with @noble/curves and @noble/hashes (same build as tools.js), loads only on the Lightning and message pages. Message checks: legacy BIP 137 signatures and BIP 322 simple signatures (P2WPKH, P2TR, with or without the smp prefix). Multisig and full BIP 322 proofs are refused with a plain reason. Lightning: BOLT 11 reader rules (one p and one s field, fixed lengths, d or h, unknown even features, low-S when n is given; high-S accepted with recovery).
 - Tests: test/btctools.js (177 checks) against the BIP 322 vectors, every BOLT 11 example (valid and invalid) and 24 legacy signatures made by test/legacy_sig_vectors.py, an independent Python secp256k1. The high-S BOLT 11 example recovers to 02d0139c… with its flag; the independent Python recovery agrees. A Bitcoin Core signmessage vector recalled from memory did not verify in either implementation, so it was not used.
 - Whitepaper 1.7: section 6.10, section 1 and appendix B list the tools; 17.2 change log. The PDF footer printed "whitepaper 1.4" on every page since 1.4; pdf.py now reads the version from whitepaper.html.
+
+## Coming in 2028: advanced paid tools; whitepaper 1.8 (29 December 2026)
+- Twelve tools planned for the paid plans in 2028, listed once in features.py (ADV2028) and copied into the explorer (KXT.SOON), the home page pricing section, whitepaper section 7.1, appendix B and the creator kit. Every one is labelled "Coming soon" and none links to a working page. Prices stay as planned: Pro $19, Business $99 a month.
+- Region-specific names were taken out of the scam-link rules (the words "ng" and "nigeria", and the brands Quidax, Busha, Breet and Yellow Card). Global brands stay. The security audit 3.1 PDF now says "a third language" where it named a regional language; the edit was made to the PDF text and the line was reflowed to fit. Country names in the world globe's public datasets were kept.

@@ -499,7 +499,10 @@
       h('div', { class: 'tools' }, X.filter(x => ['health', 'message', 'backup'].includes(x[0])).map(x => card('#/tools/' + x[0], x[1], x[2]))),
       h('h2', { class: 'grp' }, 'Watch and plan'),
       h('div', { class: 'tools' }, X.filter(x => ['watch', 'clock', 'mining', 'convert'].includes(x[0])).map(x => card('#/tools/' + x[0], x[1], x[2])),
-        card('#/savings', 'Savings calculator', 'What saving a little every week or month would be worth today.')));
+        card('#/savings', 'Savings calculator', 'What saving a little every week or month would be worth today.')),
+      h('h2', { class: 'grp' }, 'Coming in 2028 on paid plans'),
+      h('p', { class: 'sub' }, 'Advanced tools planned for Pro ($19 a month) and Business ($99 a month). They are not available yet, and plans and prices may change before they open. Everything above stays free.'),
+      h('div', { class: 'tools' }, (window.KXT ? window.KXT.SOON : []).map(([t, plan, text]) => h('div', { class: 'tool soon', 'aria-disabled': 'true' }, h('span', { class: 'soontag' }, 'Coming soon · ' + plan), h('b', null, t), h('span', null, text)))));
   }
 
   // Helpers shared with explorer-tools.js.
