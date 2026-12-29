@@ -2,7 +2,7 @@
 // bad rows dropped, ranges limited, and the last good answer is served (marked stale) when a source fails.
 const M = require('../api/_lib/market.js');
 let ok = 0, bad = 0; const t = (k, c, x) => { c ? ok++ : (bad++, console.log('FAIL', k, x === undefined ? '' : JSON.stringify(x).slice(0, 400))); };
-let down = false, calls = [];
+let down = false, calls = [], busy = 0;
 const R = (b, s = 200) => new Response(JSON.stringify(b), { status: s });
 const coin = { market_cap_rank: 1, market_data: {
   current_price: { usd: 48490 }, market_cap: { usd: 965000000000 }, fully_diluted_valuation: { usd: 1018000000000 }, total_volume: { usd: 31000000000 },
@@ -13,7 +13,7 @@ const coin = { market_cap_rank: 1, market_data: {
 const glob = { data: { market_cap_percentage: { btc: 58.4, eth: 9.1 }, total_market_cap: { usd: 1650000000000 }, total_volume: { usd: 80000000000 }, market_cap_change_percentage_24h_usd: 0.9, active_cryptocurrencies: 17000, markets: 1300 } };
 global.fetch = undefined;
 M.setFetch(async u => {
-  calls.push(u); if (down) return R({}, 500);
+  calls.push(u); if (down) return R({}, 500); if (busy > 0) { busy--; return R({}, 429); }
   if (u.includes('/coins/bitcoin?')) return R(coin);
   if (u.endsWith('/global')) return R(glob);
   if (u.includes('/ohlc')) return R([[1798500000000, 48000, 48500, 47900, 48400], [1798501800000, 48400, 48300, 48200, 48250], [1798503600000, 48250, 48600, 48100, 48550], [1798505400000, 48550, 48700, 48500, 48600], [1798507200000, 48600, 48650, 48400, 48490], [1798509000000, 48490, 48800, 48450, 48700]]);
@@ -58,6 +58,10 @@ M.setFetch(async u => {
   t('open interest total', r.data.totalOpenInterestBtc === 420000);
   r = await M.sentiment(); t('fear and greed: bad value dropped, latest first', r.data.now.value === 25 && r.data.now.label === 'Extreme Fear' && r.data.history.length === 2 && r.data.yesterday.value === 31, r.data);
   t('fear and greed credit', r.source === 'Fear & Greed Index by Alternative.me');
+  // Busy once: waits and tries again. Busy twice: a clear 'busy' error.
+  M.pull.wait = 5; M._store.clear(); busy = 1; r = await M.treasury(); t('busy once, then answered', r.data.count === 2 && busy === 0);
+  M._store.clear(); busy = 2; e = null; try { await M.treasury(); } catch (x) { e = x; } t('busy twice: says busy', e && e.status === 503 && e.code === 'PROVIDER_BUSY', e && e.code); busy = 0;
+  await M.market();
   // A source that fails: the last good answer is served, marked stale, with its time.
   M._store.forEach(v => { v.at -= 3600000; }); down = true;
   r = await M.market(); t('stale copy served when the source fails', r.stale === true && r.data.priceUsd === 48490, r);

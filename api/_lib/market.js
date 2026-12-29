@@ -35,12 +35,19 @@ const pull = async (url, ms = 9000) => {
   const headers = { accept: 'application/json', 'user-agent': 'Krutez/1.0 (+https://krutez.com)' };
   if (url.startsWith(CG) && process.env.COINGECKO_API_KEY) headers['x-cg-demo-api-key'] = process.env.COINGECKO_API_KEY;
   let r;
-  try { r = await fetcher(url, { signal: AbortSignal.timeout(ms), headers }); }
-  catch { throw new Problem(504, 'PROVIDER_TIMEOUT', 'The market data source did not answer in time.'); }
+  // The free plan allows only a few requests a minute; when it says "busy", wait a moment and try once more.
+  for (let tries = 0; ; tries++) {
+    try { r = await fetcher(url, { signal: AbortSignal.timeout(ms), headers }); }
+    catch { throw new Problem(504, 'PROVIDER_TIMEOUT', 'The market data source did not answer in time.'); }
+    if (r.status !== 429 || tries >= 1) break;
+    await new Promise(ok => setTimeout(ok, pull.wait));
+  }
   if (r.status === 429) throw new Problem(503, 'PROVIDER_BUSY', 'The market data source is busy. Try again in a minute.');
   if (!r.ok) throw new Problem(502, 'PROVIDER_ERROR', 'The market data source returned an error.');
   return r.json();
 };
+
+pull.wait = 2500;
 
 const num = v => { const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v; return typeof n === 'number' && Number.isFinite(n) ? n : null; };
 const pos = v => { const n = num(v); return n !== null && n > 0 ? n : null; };
@@ -104,7 +111,7 @@ const candles = async days => {
 // ---------- where Bitcoin trades ----------
 const tickers = async () => {
   const r = await cached('tickers', 300000, async () => {
-    const j = await pull(CG + '/coins/bitcoin/tickers?order=volume_desc&depth=true&include_exchange_logo=false');
+    const j = await pull(CG + '/coins/bitcoin/tickers?order=volume_desc&depth=true&include_exchange_logo=false', 15000);
     const list = Array.isArray(j && j.tickers) ? j.tickers : null;
     if (!list) throw new Problem(502, 'PROVIDER_ERROR', 'The exchange list is not available right now.');
     const rows = list.filter(t => t && t.base === 'BTC' && !t.is_anomaly && !t.is_stale && pos(t.converted_last && t.converted_last.usd) && pos(t.converted_volume && t.converted_volume.usd))
@@ -166,4 +173,4 @@ const sentiment = async () => {
   return out(r, 'Fear & Greed Index by Alternative.me');
 };
 
-module.exports = { market, candles, tickers, treasury, derivatives, sentiment, setFetch, Problem, CREDIT, RANGES, _store: store };
+module.exports = { pull, market, candles, tickers, treasury, derivatives, sentiment, setFetch, Problem, CREDIT, RANGES, _store: store };

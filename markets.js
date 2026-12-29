@@ -239,7 +239,11 @@
   // ---------- start ----------
   setSeg('ctype', 't', ctype); setSeg('cscale', 's', cscale); setSeg('ranges', 'd', range);
   drawAlerts();
-  tickPrice(); tickMarket(); loadChart(); loadFng(); loadEx(); loadFut(); loadTr();
+  tickPrice(); tickMarket(); loadChart();
+  // The lower boxes load when they come into view, so one visit doesn't ask for everything at once.
+  const lazy = [['sentiment', loadFng], ['exchanges', loadEx], ['futures', loadFut], ['treasuries', loadTr]];
+  if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); const f = lazy.find(x => x[0] === e.target.id); if (f) f[1](); }), { rootMargin: '400px' }); lazy.forEach(([id]) => io.observe($(id))); }
+  else lazy.forEach(x => x[1]());
   setInterval(() => { if (!document.hidden) tickPrice().then(() => { if (series && range === '1') draw(); }); }, 15000);
   setInterval(() => { if (!document.hidden) tickMarket(); }, 60000);
   setInterval(() => { if (!document.hidden && (range === '1' || range === '7')) { memo.forEach((v, k) => { if (k.includes('op=ohlc')) memo.delete(k); }); loadChart(); } }, 120000);
