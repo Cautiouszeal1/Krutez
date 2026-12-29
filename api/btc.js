@@ -7,6 +7,7 @@
 const B = require('./_lib/btc.js');
 const T = require('./_lib/tokens.js');
 const Wd = require('./_lib/world.js');
+const M = require('./_lib/market.js');
 const { host, ip, accountsOpen } = require('./_lib/guard.js');
 
 const env = process.env;
@@ -48,11 +49,11 @@ const tooMany = async (who, op) => {
 const send = (res, status, body) => res.status(status).json(body);
 // The source label visitors see. Provider names are not shown, except CoinGecko, whose free plan requires
 // attribution wherever its data appears, and news publishers, whose headlines are theirs.
-const LABEL = { history: 'Bitcoin price history', price: 'Two independent price sources', world: 'Krutez world data. Market data provided by CoinGecko', land: 'Public-domain world map', health: 'Krutez' };
+const LABEL = { market: M.CREDIT, ohlc: M.CREDIT, exchanges: M.CREDIT, treasury: M.CREDIT, derivatives: M.CREDIT, sentiment: 'Fear & Greed Index by Alternative.me', history: 'Bitcoin price history', price: 'Two independent price sources', world: 'Krutez world data. Market data provided by CoinGecko', land: 'Public-domain world map', health: 'Krutez' };
 const label = (op, src) => op === 'news' ? src : op === 'token' ? (/coingecko/i.test(src || '') ? 'Public blockchain nodes. Price data provided by CoinGecko' : 'Public blockchain nodes') : LABEL[op] || 'Bitcoin network';
 const good = (res, r, maxAge = 30, swr = maxAge, op = '') => {
   res.setHeader('Cache-Control', `public, max-age=0, s-maxage=${maxAge}, stale-while-revalidate=${swr}`);
-  return send(res, 200, { ok: true, data: r.data, meta: { source: label(op, r.source), fetchedAt: new Date().toISOString(), cached: Boolean(r.cached) } });
+  return send(res, 200, { ok: true, data: r.data, meta: { source: label(op, r.source), fetchedAt: new Date().toISOString(), cached: Boolean(r.cached), ...(r.asOf ? { asOf: r.asOf, stale: Boolean(r.stale) } : {}) } });
 };
 const fail = (res, status, code, message) => { res.setHeader('Cache-Control', 'no-store'); return send(res, status, { ok: false, error: { code, message } }); };
 
@@ -90,6 +91,12 @@ const ops = {
   history: () => B.history(),
   raw: q => B.raw(one(q, 'path', 120)),
   utxo: q => B.utxos(one(q, 'address')),
+  market: () => M.market(),
+  ohlc: q => M.candles(one(q, 'days', 4)),
+  exchanges: () => M.tickers(),
+  treasury: () => M.treasury(),
+  derivatives: () => M.derivatives(),
+  sentiment: () => M.sentiment(),
   feehist: () => B.feeHistory(),
   mining: () => B.mining(),
   async whales(q) {
@@ -122,13 +129,13 @@ module.exports = async (req, res) => {
     if (op !== 'token' && net && net !== 'bitcoin') return fail(res, 400, 'UNSUPPORTED_NETWORK', 'Only Bitcoin is live. Ethereum and Solana are not connected yet.');
     if (await tooMany(ip(req), op)) return fail(res, 429, 'RATE_LIMITED', 'Too many requests. Wait a minute and try again.');
     const r = await ops[op](q);
-    const ages = { feehist: 1800, mining: 600, utxo: 60, history: 3600, whales: 30, network: 30, price: 60, world: 900, land: 604800, news: 600, health: 15, tx: 60, mempool: 10, blocks: 15, 'tx-hex': 3600, 'block-txids': 3600, 'block-txs': 300 };
+    const ages = { market: 30, ohlc: 60, exchanges: 300, treasury: 1800, derivatives: 300, sentiment: 1800, feehist: 1800, mining: 600, utxo: 60, history: 3600, whales: 30, network: 30, price: 15, world: 900, land: 604800, news: 600, health: 15, tx: 60, mempool: 10, blocks: 15, 'tx-hex': 3600, 'block-txids': 3600, 'block-txs': 300 };
     // Live data may be served up to a few minutes old while a fresh copy is fetched in the background,
     // so visitors get an answer at once instead of waiting for the Bitcoin providers.
-    const swr = { feehist: 7200, mining: 1800, history: 21600, whales: 300, network: 300, price: 300, blocks: 300, mempool: 120, news: 1800, world: 3600 };
+    const swr = { market: 120, ohlc: 600, exchanges: 900, treasury: 7200, derivatives: 900, sentiment: 7200, feehist: 7200, mining: 1800, history: 21600, whales: 300, network: 300, price: 60, blocks: 300, mempool: 120, news: 1800, world: 3600 };
     return good(res, r, ages[op] || 30, swr[op] || ages[op] || 30, op);
   } catch (e) {
-    if (e instanceof B.Problem) return fail(res, e.status, e.code, e.message);
+    if (e instanceof B.Problem || e instanceof M.Problem) return fail(res, e.status, e.code, e.message);
     console.error('btc', e && e.message);
     return fail(res, 500, 'INTERNAL', 'Something went wrong. Try again.');
   }

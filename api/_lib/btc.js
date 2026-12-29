@@ -211,7 +211,7 @@ const history = async () => {
 
 // BTC price from two independent sources. Shown with both values, so a disagreement is visible.
 const price = async () => {
-  const r = await cached('price', 60000, async () => {
+  const r = await cached('price', 20000, async () => {
     const [a, b] = await Promise.allSettled([grab(PRIMARY + '/v1/prices', 6000), grab('https://api.coinbase.com/v2/prices/BTC-USD/spot', 6000)]);
     const one = a.status === 'fulfilled' ? Number(a.value.USD) : 0, two = b.status === 'fulfilled' ? Number(b.value && b.value.data && b.value.data.amount) : 0;
     const list = [one > 0 && { source: 'Source 1', usd: one }, two > 0 && { source: 'Source 2', usd: two }].filter(Boolean);

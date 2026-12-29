@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="/ga.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bitcoin markets · Krutez</title>
+<link rel="canonical" href="https://www.krutez.com/markets">
+<meta name="description" content="Live Bitcoin market data: price, market cap, volume, candles, exchanges, futures, company treasuries, Fear & Greed, dominance, price alerts and widgets.">
+<meta property="og:title" content="Bitcoin markets · Krutez">
+<meta property="og:description" content="Live Bitcoin price, candles, exchanges, futures, treasuries and sentiment. Every number with its source and time.">
+<meta property="og:image" content="https://www.krutez.com/preview.png">
+<meta property="og:url" content="https://www.krutez.com/markets">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2a2927">
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/explorer.css">
+<link rel="stylesheet" href="/markets.css">
+<script src="/theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <a class="brand" href="/" aria-label="Krutez home page"><img src="/mark.png" alt="" width="32" height="32"><span>KRUTEZ<small>Markets</small></span></a>
+  <nav aria-label="Markets">
+    <a href="#chart">Chart</a><a href="#exchanges">Exchanges</a><a href="#futures">Futures</a><a href="#treasuries">Treasuries</a><a href="#sentiment">Sentiment</a><a href="#alerts">Alerts</a><a href="/explorer">Explorer</a><a href="/dashboard">Dashboard</a>
+  </nav>
+  <button type="button" class="alt install" data-install hidden>Install app</button>
+</header>
+<main id="main" tabindex="-1">
+  <section class="hero card" id="top" aria-labelledby="h-price">
+    <div class="hleft">
+      <p class="eyebrow">Bitcoin · BTC</p>
+      <h1 id="h-price"><span id="px">Loading…</span> <span id="pxch" class="chg"></span></h1>
+      <p class="sub" id="pxsub">Live price from two independent sources, refreshed every 15 seconds.</p>
+      <div class="range24" aria-label="24-hour range"><span id="lo24">—</span><div class="rbar"><i id="rdot"></i></div><span id="hi24">—</span></div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="chgrow" id="chgrow" aria-label="Price change"></div>
+    <p class="credit" id="mcredit"></p>
+  </section>
+
+  <section class="card" id="chart" aria-labelledby="h-chart">
+    <div class="chead"><h2 id="h-chart">Price chart</h2>
+      <div class="seg" role="group" aria-label="Time range" id="ranges"><button data-d="1">1D</button><button data-d="7">7D</button><button data-d="30" class="on">30D</button><button data-d="90">90D</button><button data-d="365">1Y</button><button data-d="all">All</button></div>
+    </div>
+    <div class="chead sm"><div class="seg" role="group" aria-label="Chart type" id="ctype"><button data-t="candle" class="on">Candles</button><button data-t="line">Line</button></div>
+      <div class="seg" role="group" aria-label="Scale" id="cscale"><button data-s="lin" class="on">Linear</button><button data-s="log">Log</button></div>
+      <span class="readout" id="readout" aria-live="off"></span></div>
+    <div class="cbox"><canvas id="cv" role="img" aria-label="Bitcoin price chart"></canvas><p class="loading" id="cload">Loading the chart…</p></div>
+    <div class="pager"><button type="button" class="alt" id="csv1">Download this range (CSV)</button><button type="button" class="alt" id="csv2">Download daily price since 2010 (CSV)</button></div>
+    <p class="credit" id="ccredit"></p>
+  </section>
+
+  <div class="two">
+    <section class="card" id="dominance" aria-labelledby="h-dom"><h2 id="h-dom">Bitcoin dominance</h2><div id="domb"><p class="loading">Loading…</p></div></section>
+    <section class="card" id="sentiment" aria-labelledby="h-fng"><h2 id="h-fng">Fear &amp; Greed Index</h2><div id="fngb"><p class="loading">Loading…</p></div></section>
+  </div>
+
+  <section class="card" id="exchanges" aria-labelledby="h-ex"><div class="chead"><h2 id="h-ex">Where Bitcoin trades</h2><div class="seg" role="group" aria-label="Quote currency" id="quote"></div></div>
+    <p class="sub">The biggest Bitcoin markets by 24-hour volume. Depth is how much money it takes to move the price 2% up or down: deeper markets are harder to push around. Krutez does not recommend any exchange.</p>
+    <div id="exb"><p class="loading">Loading…</p></div></section>
+
+  <section class="card" id="futures" aria-labelledby="h-fut"><h2 id="h-fut">Futures</h2>
+    <p class="sub">Open interest is the value of futures positions still open. Funding is what one side of a perpetual contract pays the other at the exchange’s next payment; positive means buyers with leverage pay sellers.</p>
+    <div id="futb"><p class="loading">Loading…</p></div></section>
+
+  <section class="card" id="treasuries" aria-labelledby="h-tr"><h2 id="h-tr">Companies holding Bitcoin</h2><div id="trb"><p class="loading">Loading…</p></div></section>
+
+  <section class="card" id="alerts" aria-labelledby="h-al"><h2 id="h-al">Price alerts</h2>
+    <p class="sub">Get an alert when Bitcoin crosses a price. Alerts are saved on this device and work while this page is open, even in a background tab.</p>
+    <form class="calc" id="alform"><label>When BTC goes <select id="aldir"><option value="above">above</option><option value="below">below</option></select></label><label>Price (USD)<input id="alpx" type="number" min="1" step="any" inputmode="decimal" required></label><button>Add alert</button></form>
+    <ul class="rows" id="allist"></ul><p class="sub" id="almsg" aria-live="polite"></p></section>
+
+  <section class="card" id="widgets" aria-labelledby="h-wd"><h2 id="h-wd">Widgets for your website</h2>
+    <p class="sub">Paste one line into your site to show a live Bitcoin box. It links back to Krutez.</p>
+    <div class="wgrid" id="wgrid"></div></section>
+
+  <section class="card soonbox" aria-labelledby="h-soon"><h2 id="h-soon">Not shown yet</h2>
+    <p>Bitcoin ETF flows and futures liquidations have no free source accurate enough to show here, so Krutez leaves them out rather than show weak numbers. They are planned for the Pro plan in 2028, marked coming soon.</p></section>
+</main>
+<footer class="foot">
+  <p>Live price from two independent sources. Market data provided by CoinGecko. Every box shows when its data was fetched. Not financial advice.</p>
+  <p><a href="/explorer#/status">Status</a> · <a href="/whitepaper.html">Whitepaper</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></p>
+  <p>Krutez is operated by OpenTech Limited, a company incorporated in the Republic of the Marshall Islands (registration number 123335).</p>
+</footer>
+<script src="/pwa.js" defer></script>
+<script src="/markets.js" defer></script>
+</body>
+</html>
