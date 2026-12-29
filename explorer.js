@@ -143,6 +143,11 @@
     const hv = halving(tip), d = net && net.difficulty;
     const kids = [];
     kids.push(ticker(), shortcuts());
+    { const [mr, fr] = await Promise.allSettled([api('market', {}, 60000), api('sentiment', {}, 1800000)]); if (token !== route.token) return;
+      const M = mr.status === 'fulfilled' ? mr.value.data : null, F = fr.status === 'fulfilled' ? fr.value.data.now : null;
+      if (M || F) { const c = v => v == null ? '—' : v >= 1e12 ? '$' + (v / 1e12).toFixed(2) + 'T' : '$' + (v / 1e9).toFixed(1) + 'B';
+        kids.push(h('div', { class: 'grid' }, stat('Market cap', M ? c(M.marketCapUsd) : '—', M && M.change.h24 != null ? (M.change.h24 >= 0 ? '+' : '') + M.change.h24.toFixed(2) + '% in 24 hours' : ''), stat('Traded in 24 hours', M ? c(M.volume24hUsd) : '—', M && M.athUsd ? 'All-time high $' + M.athUsd.toLocaleString('en-US') : ''), stat('Bitcoin dominance', M && M.global && M.global.dominancePercent != null ? M.global.dominancePercent.toFixed(1) + '%' : '—', 'Share of all crypto'), stat('Fear & Greed', F ? F.value + ' / 100' : '—', F ? F.label + ' · Fear & Greed Index by Alternative.me' : '')),
+          h('p', { class: 'sub' }, 'Market cap, volume and dominance: data provided by CoinGecko. ', h('a', { href: '/markets' }, 'Open Bitcoin markets'), ' for candles, exchanges and futures.')); } }
     kids.push(h('div', { class: 'grid' },
       stat('Block height', n(tip), blocks[0] ? 'Last block ' + ago(blocks[0].time) : ''),
       stat('Waiting transactions', pool ? n(pool.count) : '—', pool ? bytes(pool.vsize) + ' of virtual size' : ''),
@@ -320,6 +325,10 @@
       [['Next block (~10 min)', p.fees.fastest], ['About 30 minutes', p.fees.halfHour], ['About 1 hour', p.fees.hour], ['No hurry', p.fees.economy]].map(([k, v]) => h('tr', null, h('td', null, k), h('td', null, rate(v)), h('td', null, Amt(String(Math.ceil(v * 141))), h('span', { class: 'sub' }, ' for 141 vB'))))))));
     if (p.nextBlocks && p.nextBlocks.length) kids.push(h('section', { class: 'card' }, h('h2', null, 'Blocks miners are likely to build next'),
       h('ul', { class: 'rows' }, p.nextBlocks.map((b, i) => h('li', null, h('div', null, h('b', null, i === 0 ? 'Next block' : 'Block +' + (i + 1)), h('div', { class: 'sub' }, n(b.txCount) + ' transactions · ' + bytes(b.vsize))), h('span', null, 'Median ' + rate(b.medianFeeRate) + (b.feeRange ? ' · ' + rate(b.feeRange[0]) + ' to ' + rate(b.feeRange[1]) : '')), b.totalFeesSats !== null ? Amt(b.totalFeesSats) : null)))));
+    try { const fh = await api('feehist', {}, 1800000); if (token !== route.token) return; const P = fh.data.points.filter(x => x[2] > 0);
+      if (P.length > 20) { const med = P.map(x => x[2]).sort((x, y) => x - y), lo = med[0], hi = med[med.length - 1], mid = med[Math.floor(med.length / 2)], cv = h('canvas', { class: 'fsp', role: 'img', 'aria-label': 'Typical fee rate over the last 7 days, from ' + lo + ' to ' + hi + ' sat/vB' });
+        kids.push(h('section', { class: 'card' }, h('div', { class: 'chead' }, h('h2', null, 'Fees this week'), h('a', { class: 'btn alt', href: '#/tools/timing' }, 'Best time to send')), h('div', { class: 'grid' }, stat('Lowest', rate(lo), 'typical fee in a block'), stat('Typical', rate(mid), 'middle of the week'), stat('Highest', rate(hi), ''), stat('Now', p.fees ? rate(p.fees.hour) : '—', 'for about 1 hour')), cv, h('p', { class: 'sub' }, 'The middle fee rate paid in blocks over the last 7 days. Bitcoin network data.')));
+        requestAnimationFrame(() => { const W = cv.clientWidth, H = cv.clientHeight, R = devicePixelRatio || 1; if (!W) return; cv.width = W * R; cv.height = H * R; const g = cv.getContext('2d'); g.setTransform(R, 0, 0, R, 0, 0); const t0 = P[0][0], t1 = P[P.length - 1][0], top = Math.max(hi, 1), X = t => (t - t0) / (t1 - t0 || 1) * W, Y = v => H - 4 - Math.log10(1 + v) / Math.log10(1 + top) * (H - 8); g.strokeStyle = getComputedStyle(document.body).getPropertyValue('--ember') || '#a52d08'; g.lineWidth = 1.5; g.beginPath(); P.forEach((x, i) => i ? g.lineTo(X(x[0]), Y(x[2])) : g.moveTo(X(x[0]), Y(x[2]))); g.stroke(); }); } } catch {}
     if (p.recent) kids.push(h('section', { class: 'card' }, h('h2', null, 'Just arrived'), h('ul', { class: 'rows' }, p.recent.map(t => h('li', null, link('tx', t.txid, h('span', { class: 'id' }, short(t.txid))), h('span', { class: 'sub' }, rate(t.feeRate) + ' · ' + n(Math.round(t.vsize)) + ' vB'), t.valueSats ? Amt(t.valueSats) : null)))));
     show(...kids);
   }
@@ -431,19 +440,23 @@
     const G = globe(canvas, dots);
     const pickRow = it => { G.focus(it); list.querySelectorAll('li').forEach(li => li.classList.toggle('on', li.dataset.code === it.code)); const L = layers.find(l => l.id === cur); info.replaceChildren(...[h('b', null, it.country), ' · ', L.unit === 'rank' ? 'Rank ' + it.rank + ' of ' + L.entities : fmtVal(it.value, L.unit), it.count > 1 ? ' · ' + it.count + (L.id === 'companies' ? ' companies' : ' exchanges') : '', it.top && it.top.length ? h('div', { class: 'sub' }, 'Largest: ' + it.top.map(x => x.name + ' (' + fmtVal(x.value, L.unit) + ')').join(', ')) : ''].filter(x => x !== null && x !== undefined)); };
     G.onpick(pickRow);
-    let cur = 'companies';
+    let cur = 'companies', gall = false;
+    const gq = h('input', { type: 'search', placeholder: 'Find a country', 'aria-label': 'Find a country', class: 'nq', oninput: () => choose(cur) });
+    const gmore = h('button', { type: 'button', class: 'alt', onclick: () => { gall = !gall; choose(cur); } });
+    const gcsv = h('button', { type: 'button', class: 'alt', onclick: () => { const L = layers.find(l => l.id === cur); if (!L || !L.available) return; const rows = [['country', L.unit === 'rank' ? 'rank' : 'value_' + L.unit.toLowerCase(), 'top_names'], ...L.items.map(it => [it.country, L.unit === 'rank' ? it.rank : it.value, (it.top || []).map(x => x.name).join('; ')])]; const q = v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v; const a = h('a', { href: URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(',')).join('\n') + '\n'], { type: 'text/csv' })), download: 'krutez-world-' + L.id + '.csv' }); document.body.append(a); a.click(); setTimeout(() => a.remove(), 500); } }, 'Download CSV');
     const choose = id => {
       cur = id; const L = layers.find(l => l.id === id);
       tabs.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.id === id)));
       if (!L.available) { G.set([], ''); list.replaceChildren(h('li', { class: 'empty' }, L.message)); about.textContent = ''; info.textContent = ''; return; }
       const items = L.items.slice(0, 40);
       G.set(items, L.unit);
-      const top = items[0] ? items[0].value : 1;
-      list.replaceChildren(...items.slice(0, 15).map((it, i) => {
+      const top = items[0] ? items[0].value : 1, qq = gq.value.trim().toLowerCase(), shown = L.items.map((it, i) => [it, i]).filter(([it]) => !qq || it.country.toLowerCase().includes(qq)).slice(0, gall ? 500 : 15);
+      gmore.hidden = L.items.length <= 15 || !!qq; gmore.textContent = gall ? 'Show the top 15' : 'Show all ' + L.items.length + ' countries';
+      list.replaceChildren(...(shown.length ? [] : [h('li', { class: 'empty' }, 'No country matches.')]), ...shown.map(([it, i]) => {
         const bar = h('i', { style: 'width:0%' });
         const li = h('li', { 'data-code': it.code, tabindex: 0, role: 'button', onclick: () => pickRow(it), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickRow(it); } } },
           h('span', { class: 'rn' }, L.unit === 'rank' ? '#' + it.rank : i + 1), h('span', { class: 'rc' }, it.country), h('span', { class: 'rv' }, L.unit === 'rank' ? '' : fmtVal(it.value, L.unit)), h('span', { class: 'rb' }, bar));
-        requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = (L.unit === 'rank' ? (21 - it.rank) / 20 * 100 : it.value / top * 100).toFixed(1) + '%'; }));
+        requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = Math.min(100, (L.unit === 'rank' ? (21 - it.rank) / 20 * 100 : it.value / top * 100)).toFixed(1) + '%'; }));
         return li;
       }));
       const tot = L.total ? ' Total: ' + fmtVal(L.total, L.unit) + (L.entities ? ' across ' + L.entities.toLocaleString('en-US') + (L.id === 'companies' ? ' companies' : ' exchanges') : '') + '.' : '';
@@ -456,7 +469,7 @@
     show(h('h1', null, 'Bitcoin around the world'),
       h('p', { class: 'sub' }, 'Where Bitcoin is held and traded, from live public data. Drag the globe to turn it, or tap a country.'),
       tabs,
-      h('div', { class: 'world' }, h('div', { class: 'gwrap' }, canvas, info, lr.status === 'rejected' ? h('p', { class: 'sub' }, 'The map outline is not available right now, so only the countries are shown.') : null), h('div', null, list, about)));
+      h('div', { class: 'world' }, h('div', { class: 'gwrap' }, canvas, info, lr.status === 'rejected' ? h('p', { class: 'sub' }, 'The map outline is not available right now, so only the countries are shown.') : null), h('div', null, gq, list, h('div', { class: 'pager' }, gmore, gcsv), about)));
     choose(layers.find(l => l.id === 'companies' && l.available) ? 'companies' : layers.find(l => l.available).id);
     G.start();
   }
@@ -467,7 +480,18 @@
     loading('Loading Bitcoin news…');
     const r = await api('news', {}, 300000);
     if (token !== route.token) return;
-    show(h('h1', null, 'Bitcoin news'), h('p', { class: 'sub' }, 'Latest headlines from ' + r.data.sources.filter(s => s.ok).map(s => s.name).join(', ') + '. Each link opens the publisher’s own page. Krutez does not write or check these stories.'), h('section', { class: 'card' }, newsList(r.data.items)));
+    const all = r.data.items, srcs = [...new Set(all.map(i => i.source))], q = h('input', { type: 'search', placeholder: 'Search headlines', 'aria-label': 'Search headlines', class: 'nq' }), chips = h('div', { class: 'units nchips', role: 'group', 'aria-label': 'Publisher' }), box = h('div', { 'aria-live': 'polite' });
+    let pick = 'all';
+    const draw = () => {
+      const words = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean), now = Date.now();
+      const items = all.filter(i => (pick === 'all' || i.source === pick) && words.every(w => i.title.toLowerCase().includes(w)));
+      chips.replaceChildren(...['all', ...srcs].map(x => h('button', { type: 'button', 'aria-pressed': String(x === pick), onclick: () => { pick = x; draw(); } }, x === 'all' ? 'All (' + all.length + ')' : x + ' (' + all.filter(i => i.source === x).length + ')')));
+      const age = i => now - Date.parse(i.time), groups = [['In the last 3 hours', i => age(i) < 3 * 3600e3], ['Earlier today', i => age(i) >= 3 * 3600e3 && age(i) < 24 * 3600e3], ['This week', i => age(i) >= 24 * 3600e3]];
+      box.replaceChildren(...(items.length ? groups.map(([t, f]) => { const g = items.filter(f); return g.length ? h('section', { class: 'card' }, h('h2', { class: 'grp' }, t + ' · ' + g.length), newsList(g)) : null; }).filter(Boolean) : [h('p', { class: 'empty' }, 'No headlines match.')]));
+    };
+    q.addEventListener('input', draw);
+    show(h('h1', null, 'Bitcoin news'), h('p', { class: 'sub' }, 'Latest headlines from ' + r.data.sources.filter(s => s.ok).map(s => s.name).join(', ') + '. Each link opens the publisher’s own page. Krutez does not write or check these stories. Refreshes every 5 minutes.'), h('div', { class: 'card nbar' }, q, chips), box);
+    draw();
   }
 
 
@@ -497,6 +521,8 @@
         card('#/tools/fees', 'Fee calculator', 'What sending costs right now, by wallet type, and a transaction ID from raw data.')),
       h('h2', { class: 'grp' }, 'Keep your Bitcoin safe'),
       h('div', { class: 'tools' }, X.filter(x => ['health', 'message', 'backup'].includes(x[0])).map(x => card('#/tools/' + x[0], x[1], x[2]))),
+      h('h2', { class: 'grp' }, 'Markets'),
+      h('div', { class: 'tools' }, h('a', { class: 'tool', href: '/markets' }, h('b', null, 'Bitcoin markets'), h('span', null, 'Live price, candles, exchanges ranked by depth, futures and company holdings.')), h('a', { class: 'tool', href: '/markets#alerts' }, h('b', null, 'Price alerts'), h('span', null, 'An alert when Bitcoin crosses a price you choose.')), h('a', { class: 'tool', href: '/markets#widgets' }, h('b', null, 'Widgets for your website'), h('span', null, 'A live price, fee or market box for any site, in one line.'))),
       h('h2', { class: 'grp' }, 'Watch and plan'),
       h('div', { class: 'tools' }, X.filter(x => ['watch', 'clock', 'mining', 'convert'].includes(x[0])).map(x => card('#/tools/' + x[0], x[1], x[2])),
         card('#/savings', 'Savings calculator', 'What saving a little every week or month would be worth today.')),
@@ -725,13 +751,13 @@
 
   // Status of each live data feed, timed from this browser.
   async function statusPage(token) {
-    const rows = [['Bitcoin network', 'network'], ['Price', 'price'], ['Newest blocks', 'blocks'], ['Mempool', 'mempool'], ['Large transfers', 'whales', { minBtc: '10', blocks: '1' }], ['Price history', 'history'], ['World data', 'world'], ['News', 'news']];
+    const rows = [['Bitcoin network', 'network'], ['Price', 'price'], ['Newest blocks', 'blocks'], ['Mempool', 'mempool'], ['Large transfers', 'whales', { minBtc: '10', blocks: '1' }], ['Price history', 'history'], ['Market data', 'market'], ['Price candles', 'ohlc', { days: '1' }], ['Exchanges', 'exchanges'], ['Futures', 'derivatives'], ['Company holdings', 'treasury'], ['Fear & Greed', 'sentiment'], ['World data', 'world'], ['News', 'news']];
     const list = h('ul', { class: 'rows' });
     show(h('h1', null, 'Status'), h('p', { class: 'sub' }, 'Each live data feed, checked from your browser just now.'), h('section', { class: 'card' }, list));
     for (const [name, op, q] of rows) {
       const li = h('li', null, h('b', null, name), h('span', { class: 'tag' }, 'Checking…')); list.append(li);
-      const t0 = performance.now();
-      try { await fetch('/api/btc?' + new URLSearchParams({ op, ...(q || {}) })).then(async r => { const j = await r.json(); if (!j.ok) throw new Error(j.error && j.error.message); if (op === 'world' && !j.data.layers.every(l => l.available)) throw new Error('Some layers are not available'); }); const ms = Math.round(performance.now() - t0); if (token !== route.token) return; li.lastChild.className = 'tag ' + (ms < 1500 ? 'ok' : 'wait'); li.lastChild.textContent = (ms < 1500 ? 'Working' : 'Slow') + ' · ' + ms + ' ms'; }
+      const t0 = performance.now(); let meta = {};
+      try { await fetch('/api/btc?' + new URLSearchParams({ op, ...(q || {}) })).then(async r => { const j = await r.json(); if (!j.ok) throw new Error(j.error && j.error.message); if (op === 'world' && !j.data.layers.every(l => l.available)) throw new Error('Some layers are not available'); meta = j.meta || {}; }); const ms = Math.round(performance.now() - t0); if (token !== route.token) return; const old = meta.stale; li.lastChild.className = 'tag ' + (old ? 'wait' : ms < 1500 ? 'ok' : 'wait'); li.lastChild.textContent = (old ? 'Source not answering · showing a copy from ' + new Date(meta.asOf).toLocaleTimeString() : (ms < 1500 ? 'Working' : 'Slow') + ' · ' + ms + ' ms'); }
       catch (e) { if (token !== route.token) return; li.lastChild.className = 'tag bad'; li.lastChild.textContent = 'Problem: ' + (e.message || 'no answer'); }
     }
   }
@@ -754,7 +780,7 @@
       else if (kind === 'address' && id) { document.title = 'Address ' + short(id) + ' · Krutez'; await addressPage(id, extra, token); }
       else if (kind === 'mempool') { document.title = 'Mempool · Krutez'; await mempoolPage(token); route.timer = setInterval(() => { if (!document.hidden && token === route.token) mempoolPage(token).catch(() => {}); }, 15000); }
       else if (kind === 'world') { document.title = 'Bitcoin around the world · Krutez'; await worldPage(token); }
-      else if (kind === 'news') { document.title = 'Bitcoin news · Krutez'; await newsPage(token); }
+      else if (kind === 'news') { document.title = 'Bitcoin news · Krutez'; await newsPage(token); route.timer = setInterval(() => { if (!document.hidden && token === route.token) { const y = scrollY; newsPage(token).then(() => scrollTo(0, y)).catch(() => {}); } }, 300000); }
       else if (kind === 'tools' && (id === 'fees' || id === 'more')) { document.title = 'Bitcoin tools · Krutez'; await toolsPage(token); }
       else if (kind === 'tools' && id && window.KXT && window.KXT.has(id)) { document.title = window.KXT.title(id) + ' · Krutez'; await window.KXT.pages[id](K, parts.slice(2), token); }
       else if (kind === 'tools') { document.title = 'Bitcoin tools · Krutez'; await toolsHome(token); }

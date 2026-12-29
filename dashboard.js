@@ -136,6 +136,9 @@ st.wmin = defaultMin();
 
 // ---------- loaders ----------
 const loadNet = async () => { try { const r = await api('network'); st.net = r.data; st.netMeta = r.meta; } catch (e) { st.net = null; st.netErr = e.message; } };
+const loadMk = async () => { const [m, f] = await Promise.allSettled([api('market'), api('sentiment')]); st.mk = m.status === 'fulfilled' ? m.value.data : null; st.fng = f.status === 'fulfilled' ? f.value.data.now : null; st.mkTried = true; };
+const csv = (name, rows) => { const q = v => { const x = v === null || v === undefined ? '' : String(v); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(',')).join('\n') + '\n'], { type: 'text/csv' })); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
+const cmpUsd = v => v == null ? '—' : v >= 1e12 ? '$' + (v / 1e12).toFixed(2) + 'T' : v >= 1e9 ? '$' + (v / 1e9).toFixed(1) + 'B' : usd(v);
 const loadPrice = async () => { try { const r = await api('price'); st.price = r.data; st.priceMeta = r.meta; st.priceErr = ''; } catch (e) { st.price = null; st.priceErr = e.message; } };
 const loadHealth = async () => {
   try { const r = await api('health'); st.health = r.data; } catch (e) { st.health = null; }
@@ -170,6 +173,7 @@ const pages = {
       ${stat('Latest block', n ? Number(n.height).toLocaleString('en') : '—', n && n.mempool ? Number(n.mempool.count).toLocaleString('en') + ' transactions waiting' : esc(st.netErr || 'Loading…'))}
       ${stat('Next-block fee', n && n.fees ? n.fees.fastest + ' sat/vB' : '—', n && n.fees ? 'About an hour: ' + n.fees.hour + ' sat/vB' : '')}
       ${stat('Next difficulty change', n && n.difficulty && typeof n.difficulty.estimatedChangePercent === 'number' ? (n.difficulty.estimatedChangePercent > 0 ? '+' : '') + n.difficulty.estimatedChangePercent.toFixed(2) + '%' : '—', n && n.difficulty ? 'Estimate, ' + Number(n.difficulty.remainingBlocks).toLocaleString('en') + ' blocks to go' : '')}</div>
+      ${st.mk || st.fng ? `<div class="grid g4 mt">${stat('Market cap', st.mk ? cmpUsd(st.mk.marketCapUsd) : '—', st.mk && st.mk.change.h24 != null ? (st.mk.change.h24 >= 0 ? '+' : '') + st.mk.change.h24.toFixed(2) + '% in 24 hours' : '')}${stat('Traded in 24 hours', st.mk ? cmpUsd(st.mk.volume24hUsd) : '—', st.mk && st.mk.athUsd ? 'All-time high ' + usd(st.mk.athUsd) : '')}${stat('Bitcoin dominance', st.mk && st.mk.global && st.mk.global.dominancePercent != null ? st.mk.global.dominancePercent.toFixed(1) + '%' : '—', 'Share of the value of all crypto')}${stat('Fear & Greed', st.fng ? st.fng.value + ' / 100' : '—', st.fng ? esc(st.fng.label) + '. Fear & Greed Index by Alternative.me' : '')}</div><p class="hint">Market cap, volume and dominance: data provided by CoinGecko. <a href="/markets">Open Bitcoin markets</a> for the chart, exchanges and futures.</p>` : ''}
       <div class="grid wide mt">
         <section class="card"><div class="card-head"><h3>Largest transactions in the latest block</h3><a class="btn alt small" href="#whales">Open whale tracker</a></div>
           ${st.whaleErr ? `<div class="note bad">${esc(st.whaleErr)}</div>` : !w ? '<p class="loading"><span class="spin"></span> Reading the latest block…</p>' : top.length ? `<div class="bars" role="list">${top.map(t => { const v = big(t.totalOutSats) || 0n; return `<div class="bar" role="listitem"><span>${txLink(t.txid)}</span><span class="track"><span class="fill" style="width:${Math.max(2, Number(v * 100n / max))}%"></span></span><span class="num">${short(t.totalOutSats, 1)} BTC</span></div>`; }).join('')}</div><p class="hint">Total output of each transaction of ${esc(st.wmin)} BTC or more, block ${esc(w.blocks.map(b => b.height.toLocaleString('en')).join(', '))}. Total output includes change.</p>` : empty('No transaction of ' + st.wmin + ' BTC or more in the latest block.')}
@@ -194,7 +198,7 @@ const pages = {
     if (q) items = items.filter(t => t.txid.includes(q));
     const by = { size: (a, b) => big(b.totalOutSats) > big(a.totalOutSats) ? 1 : -1, largest: (a, b) => (big(b.largestOutputSats || '0') > big(a.largestOutputSats || '0') ? 1 : -1), others: (a, b) => (big(b.sentToOthersSats || '0') > big(a.sentToOthersSats || '0') ? 1 : -1), newest: (a, b) => (b.blockHeight || 1e9) - (a.blockHeight || 1e9) };
     items.sort(by[st.wsort] || by.size);
-    return head('Whale tracker', 'Large transactions in the newest Bitcoin blocks. The largest 12 are read in full.', `<button type="button" class="alt" data-act="whales-reload">↻ Refresh</button>`) +
+    return head('Whale tracker', 'Large transactions in the newest Bitcoin blocks. The largest 12 are read in full.', `<button type="button" class="alt" data-act="whales-reload">↻ Refresh</button>${w && w.items.length ? '<button type="button" class="alt" data-act="whales-csv">Download CSV</button>' : ''}`) +
       `<section class="card"><form data-form="whales" class="grid g4">
         <div class="field"><label for="w-min">Minimum total output (BTC)</label><input id="w-min" name="min" inputmode="decimal" value="${esc(st.wmin)}" required></div>
         <div class="field"><label for="w-blocks">Blocks to read</label><select id="w-blocks" name="blocks">${['1', '2', '3'].map(b => `<option value="${b}"${st.wblocks === b ? ' selected' : ''}>Latest ${b === '1' ? 'block' : b + ' blocks'}</option>`).join('')}</select></div>
@@ -209,7 +213,7 @@ const pages = {
     const w = st.wallet, notes = read('notes'), note = w && notes.find(x => x.a === w.address), watched = w && read('watch').some(x => x.a === w.address);
     const txs = st.walletTxs;
     const times = txs.filter(t => t.blockTime).map(t => t.blockTime);
-    return head('Wallet intelligence', 'Look up any Bitcoin address: balance, history and activity. Krutez never says who owns an address.') +
+    return head('Wallet intelligence', 'Look up any Bitcoin address: balance, history and activity. Krutez never says who owns an address.', w ? `<a class="btn alt" href="/explorer#/address/${encodeURIComponent(w.address)}">Full history in the explorer</a>` : '') +
       `<section class="card"><form data-form="wallet" class="row"><div class="field" style="flex:1;margin:0"><label for="w-addr">Bitcoin address</label><input id="w-addr" name="address" value="${esc(w ? w.address : '')}" placeholder="bc1…, 1… or 3…" autocomplete="off" spellcheck="false" required></div><button type="submit">Look up</button></form>
       ${st.walletErr ? `<div class="note bad mt">${esc(st.walletErr)}</div>` : ''}</section>` +
       (!w ? `<div class="mt">${empty('Enter an address to see its balance and history.')}</div>` :
@@ -245,7 +249,8 @@ const pages = {
 
   watchlists() {
     const list = read('watch');
-    return head('Watchlists', 'Keep up to 20 Bitcoin addresses in one place. The same list shows on the home page.', list.length ? `<button type="button" class="alt" data-act="watch-refresh">↻ Refresh balances</button>` : '') +
+    return head('Watchlists', 'Keep up to 20 Bitcoin addresses in one place. The same list shows on the home page.', list.length ? `<button type="button" class="alt" data-act="watch-refresh">↻ Refresh balances</button><button type="button" class="alt" data-act="watch-csv">Download CSV</button>` : '') +
+      (list.length ? `<div class="grid g3">${stat('Watched wallets', list.length + ' of 20', '')}${stat('Total balance', list.reduce((s, w) => s + (Number(w.bal) || 0), 0).toLocaleString('en', { maximumFractionDigits: 8 }) + ' BTC', st.price ? usd(list.reduce((s, w) => s + (Number(w.bal) || 0), 0) * st.price.usd) + ' at the live price' : '')}${stat('Largest', (() => { const m = list.reduce((a, w) => (Number(w.bal) || 0) > (Number(a && a.bal) || 0) ? w : a, null); return m ? esc(m.n || 'Wallet') : '—'; })(), '')}</div>` : '') +
       `<section class="card"><form data-form="watch-add" class="grid g3"><div class="field"><label for="wa-a">Bitcoin address</label><input id="wa-a" name="address" autocomplete="off" spellcheck="false" placeholder="bc1…, 1… or 3…" required></div><div class="field"><label for="wa-n">Name</label><input id="wa-n" name="name" maxlength="30" placeholder="For example: Cold storage"></div><div class="field" style="align-self:end"><button type="submit" ${list.length >= 20 ? 'disabled' : ''}>Add to watchlist</button></div></form>
       ${list.length ? `<div class="tw"><table><thead><tr><th>Name</th><th>Address</th><th class="num">Balance (BTC)</th><th class="num">Change since added</th><th>Added</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${list.map((w, i) => { const d = w.bal - w.base; return `<tr><td>${esc(w.n)}</td><td>${addrLink(w.a)}</td><td class="num">${w.t ? w.bal.toLocaleString('en', { maximumFractionDigits: 8 }) : '—'}</td><td class="num">${w.t && Math.abs(d) > 1e-9 ? (d > 0 ? '+' : '−') + Math.abs(d).toLocaleString('en', { maximumFractionDigits: 8 }) : w.t ? 'No change' : '—'}</td><td>${w.t ? esc(ago(w.t)) : '—'}</td><td class="row"><button type="button" class="alt small" data-inspect-addr="${esc(w.a)}">Inspect</button><button type="button" class="alt small" data-act="watch-rm" data-i="${i}" aria-label="Remove ${esc(w.n)}">Remove</button></td></tr>`; }).join('')}</tbody></table></div>` : empty('No watched addresses yet.')}
       <p class="hint">Balances update when you press Refresh, and on the home page while it is open. Saved ${acct.mode === 'cloud' ? 'to your account' : 'on this device'}.</p></section>`;
@@ -253,8 +258,8 @@ const pages = {
 
   alerts() {
     const rules = read('agents'), events = read('alerts');
-    const desc = a => ({ size: `A transaction of ${a.btc.toLocaleString('en')} BTC or more`, wallet: `${cut(a.addr, 6)} spends coins`, wake: `${a.btc.toLocaleString('en')} BTC or more moves after ${a.years} years asleep`, above: `Price rises to ${usd(a.btc)}`, below: `Price falls to ${usd(a.btc)}`, fee: `Next-block fee drops to ${a.btc} sat/vB` })[a.type];
-    return head('Alerts', 'Rules that watch Bitcoin for you. The same rules run on the home page.', rules.length ? `<button type="button" data-act="rules-check">Check now</button>` : '') +
+    const desc = a => ({ size: `A transaction of ${a.btc.toLocaleString('en')} BTC or more`, wallet: `${cut(a.addr, 6)} spends coins`, wake: `${a.btc.toLocaleString('en')} BTC or more moves after ${a.years} years asleep`, above: `Price rises to ${usd(a.btc)}`, below: `Price falls to ${usd(a.btc)}`, fee: `Next-block fee drops to ${a.btc} sat/vB`, move: `Price moves ${a.btc}% in 24 hours`, fear: `Fear & Greed falls to ${a.btc}`, greed: `Fear & Greed rises to ${a.btc}` })[a.type];
+    return head('Alerts', 'Rules that watch Bitcoin for you. The same rules run on the home page.', (rules.length ? `<button type="button" data-act="rules-check">Check now</button>` : '') + (events.length ? `<button type="button" class="alt" data-act="alerts-csv">Download CSV</button>` : '')) +
       `<div class="note info">Rules are checked when you press “Check now”, and all the time while the home page is open. Alerts while every Krutez page is closed are not available yet.</div>
       <div class="grid wide"><section class="card"><h3>Your rules</h3>${rules.length ? `<div class="tw"><table><thead><tr><th>Name</th><th>Fires when</th><th>Status</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${rules.map((a, i) => `<tr><td>${esc(a.name)}</td><td>${esc(desc(a))}</td><td>${a.on ? pill('On', 'good') : pill('Paused')}</td><td class="row"><button type="button" class="alt small" data-act="rule-toggle" data-i="${i}">${a.on ? 'Pause' : 'Turn on'}</button><button type="button" class="alt small" data-act="rule-rm" data-i="${i}" aria-label="Delete ${esc(a.name)}">Delete</button></td></tr>`).join('')}</tbody></table></div>` : empty('No rules yet. Create one.')}
         ${st.ruleMsg ? `<div class="note good mt">${esc(st.ruleMsg)}</div>` : ''}</section>
@@ -287,7 +292,8 @@ const pages = {
       <section class="card" id="inspector"><div class="card-head"><h3>Transaction inspector</h3>${pill('Live')}</div>
         <form data-form="tx"><div class="field"><label for="u-tx">Transaction ID</label><input id="u-tx" name="txid" value="${esc(t ? t.txid : '')}" autocomplete="off" spellcheck="false" required></div><button type="submit">Inspect</button></form>
         ${st.txErr ? `<div class="note bad mt">${esc(st.txErr)}</div>` : ''}${t ? '' : '<div class="out muted">Shows inputs, outputs, fee and confirmations.</div>'}</section>
-      </div>${t ? txDetail(t) : ''}`;
+      </div>${t ? txDetail(t) : ''}
+      <section class="card mt"><h3>More tools in the explorer</h3><div class="grid g3">${[['/explorer#/tools/stuck','Fix a stuck payment'],['/explorer#/tools/lightning','Read a Lightning invoice'],['/explorer#/tools/message','Check a signed message'],['/explorer#/tools/health','Wallet health check'],['/explorer#/tools/timing','Best time to send'],['/markets#alerts','Price alerts']].map(([h, l]) => `<a class="btn alt" href="${h}">${l}</a>`).join('')}</div></section>`;
   },
 
   settings() {
@@ -393,6 +399,7 @@ function go(page, focus) {
   window.scrollTo(0, 0);
   if (focus) main.focus({ preventScroll: true });
   if (page === 'overview' && !st.whales && !st.whaleErr) loadWhales().then(() => st.page === 'overview' && render());
+  if (page === 'overview' && !st.mkTried) loadMk().then(() => st.page === 'overview' && render());
   if (page === 'whales' && !st.whales && !st.whaleErr) loadWhales().then(() => st.page === 'whales' && render());
   if (page === 'analyst' && !st.ai) loadAi().then(() => st.page === 'analyst' && render());
 }
@@ -466,6 +473,9 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const i = Number(b.dataset.i);
   switch (b.dataset.act) {
+    case 'whales-csv': { const w = st.whales; if (!w) break; const P = st.price && st.price.usd; csv('krutez-whales.csv', [['txid', 'block', 'block_time_utc', 'total_output_btc', 'largest_output_btc', 'returned_to_sender_btc', 'sent_to_others_btc', 'fee_sats', 'total_output_usd'], ...w.items.map(t => { const b = x => x == null ? '' : (Number(x) / 1e8).toFixed(8); return [t.txid, t.blockHeight ?? '', t.blockTime ? new Date(t.blockTime * 1000).toISOString() : '', b(t.totalOutSats), b(t.largestOutputSats), b(t.returnedToSenderSats), b(t.sentToOthersSats), t.feeSats ?? '', P ? Math.round(Number(t.totalOutSats) / 1e8 * P) : '']; })]); break; }
+    case 'watch-csv': csv('krutez-watchlist.csv', [['name', 'address', 'balance_btc', 'added_utc'], ...read('watch').map(w => [w.n || '', w.a, w.bal ?? '', w.t ? new Date(w.t).toISOString() : ''])]); break;
+    case 'alerts-csv': csv('krutez-alerts.csv', [['time_utc', 'agent', 'message', 'txid'], ...read('alerts').map(a => [new Date(a.t).toISOString(), a.n, a.msg, a.id || ''])]); break;
     case 'refresh': busy(b, true, 'Refreshing…'); st.whales = null; await Promise.all([loadNet(), loadPrice(), loadHealth(), loadWhales()]); render(); toast('Updated'); break;
     case 'whales-reload': busy(b, true, 'Refreshing…'); await loadWhales(); render(); break;
     case 'wallet-more': {

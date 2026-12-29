@@ -175,3 +175,7 @@ textarea.mono{font-family:var(--mono);font-size:13.5px}
 @media (max-width:560px){.tw .fees{font-size:13px}.tw .fees th,.tw .fees td{padding:7px 6px}}
 .tool.soon{border-left-color:var(--line);opacity:.92;cursor:default}.tool.soon:hover{outline:0}.tool.soon b{color:var(--mid)}
 .soontag{display:inline-block!important;font-size:11.5px;font-weight:750;letter-spacing:.05em;text-transform:uppercase;background:var(--card2);color:var(--ink)!important;padding:2px 8px;border-radius:99px;margin-bottom:8px}
+.nq{width:100%;box-sizing:border-box;font:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);margin:0 0 10px}
+.nbar{display:flex;flex-direction:column;gap:6px}.nchips{flex-wrap:wrap;display:flex;gap:4px}.nchips button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.pager [hidden],button[hidden]{display:none!important}
+.fsp{width:100%;height:90px;display:block;margin:6px 0}.chead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}
