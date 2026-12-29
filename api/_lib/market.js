@@ -120,7 +120,10 @@ const tickers = async () => {
         priceUsd: t.converted_last.usd, volume24hUsd: t.converted_volume.usd,
         spreadPercent: num(t.bid_ask_spread_percentage), depthUp2Usd: pos(t.cost_to_move_up_usd), depthDown2Usd: pos(t.cost_to_move_down_usd),
         trust: ['green', 'yellow', 'red'].includes(t.trust_score) ? t.trust_score : null, lastTraded: iso(t.last_traded_at)
-      })).filter(t => t.exchange).slice(0, 60);
+      })).filter(t => t.exchange)
+      // A market that reports huge volume but has almost no orders near the price is flagged: such volume is often not real.
+      .map(t => { const depth = (t.depthUp2Usd || 0) + (t.depthDown2Usd || 0); return { ...t, depth2Usd: depth || null, unusual: !depth || t.volume24hUsd / depth > 300 }; })
+      .slice(0, 80);
     if (rows.length < 3) throw new Problem(502, 'PROVIDER_ERROR', 'The exchange list is not available right now.');
     return { items: rows };
   });

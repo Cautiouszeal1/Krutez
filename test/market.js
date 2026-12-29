@@ -50,7 +50,8 @@ M.setFetch(async u => {
   r = await M.tickers(); const n = r.data.items.map(x => x.exchange);
   t('exchanges: odd, old and wrapped rows dropped', n.length === 3 && !n.includes('Odd') && !n.includes('Old') && !n.includes('Wrapped'), n);
   t('exchange names cleaned', !n.join().includes('<'), n);
-  t('depth kept', r.data.items[0].depthUp2Usd === 9e6 && r.data.items[0].spreadPercent === 0.01);
+  t('depth kept', r.data.items[0].depthUp2Usd === 9e6 && r.data.items[0].spreadPercent === 0.01 && r.data.items[0].depth2Usd === 17e6);
+  t('volume without depth is flagged', r.data.items[0].unusual === false && r.data.items[1].unusual === true, r.data.items.map(x => x.unusual));
   r = await M.treasury(); t('companies sorted, empty dropped', r.data.items.length === 2 && r.data.items[0].name === 'Company One' && r.data.totalBtc === 1100000, r.data);
   r = await M.derivatives(); const p = r.data.perpetuals.map(x => x.exchange);
   t('perpetuals: BTC only, perpetual only, sane funding', p.join() === 'Futures A,Futures B', p);
