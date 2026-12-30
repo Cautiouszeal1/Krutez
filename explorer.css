@@ -179,3 +179,23 @@ textarea.mono{font-family:var(--mono);font-size:13.5px}
 .nbar{display:flex;flex-direction:column;gap:6px}.nchips{flex-wrap:wrap;display:flex;gap:4px}.nchips button[aria-pressed=true]{background:var(--ink);color:var(--card)}
 .pager [hidden],button[hidden]{display:none!important}
 .fsp{width:100%;height:90px;display:block;margin:6px 0}.chead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+/* newer tools: QR check, Lightning address, impact, time machine, reserves, bot, lessons */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+label.btn{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.qrcam{display:block;width:100%;max-width:420px;aspect-ratio:1;object-fit:cover;border-radius:12px;margin:12px 0;background:#000}
+.qrcam[hidden]{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.chip{background:var(--card2);color:var(--ink);padding:6px 11px;font-size:13px;border-radius:99px}
+.seg{display:inline-flex;gap:4px}.seg button{background:var(--card2);color:var(--ink)}.seg button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.lesson summary{cursor:pointer;font-size:17px;list-style:none;display:flex;justify-content:space-between}
+.lesson summary::-webkit-details-marker{display:none}
+.lesson summary::after{content:'+';font-weight:700}.lesson[open] summary::after{content:'−'}
+.lesson .done{color:var(--good,#2f8f5b);font-weight:700;margin-left:auto;margin-right:10px}
+.livefact{border-left:4px solid var(--hot,#f7931a);padding:8px 12px;background:var(--card2);border-radius:6px}
+.livefact:empty{display:none}
+.quiz{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;display:flex;flex-wrap:wrap;gap:6px}
+.quiz legend{font-weight:700;padding:0 4px}
+.quiz button.right{background:var(--good,#2f8f5b);color:#fff}.quiz button.wrong{background:var(--bad,#c0392b);color:#fff}
+.quiz button:disabled{opacity:1}
+.botlog{max-height:260px;overflow:auto;font-size:14px}
+.calc.one{grid-template-columns:1fr}

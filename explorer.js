@@ -428,7 +428,7 @@
     };
   }
 
-  async function worldPage(token) {
+  async function worldPage(token, want) {
     loading('Loading the globe…');
     const [lr, wr] = await Promise.allSettled([api('land', {}, 86400000), api('world', {}, 600000)]);
     if (token !== route.token) return;
@@ -460,17 +460,17 @@
         return li;
       }));
       const tot = L.total ? ' Total: ' + fmtVal(L.total, L.unit) + (L.entities ? ' across ' + L.entities.toLocaleString('en-US') + (L.id === 'companies' ? ' companies' : ' exchanges') : '') + '.' : '';
-      const miss = L.unplacedValue > 0 ? ' Not on the map (no country given): ' + fmtVal(L.unplacedValue, L.unit) + '.' : '';
+      const miss = L.unplacedValue > 0 ? (L.id === 'nodes' ? ' Not on the map (Tor or no location): ' : ' Not on the map (no country given): ') + fmtVal(L.unplacedValue, L.unit) + '.' : '';
       about.replaceChildren(L.note + tot + miss + ' ', h('b', null, L.source), L.asOf ? ' · ' + new Date(L.asOf).toLocaleDateString(undefined, { dateStyle: 'medium' }) : L.fetchedAt ? ' · updated ' + ago(Date.parse(L.fetchedAt) / 1000) : '');
       if (items[0]) pickRow(items[0]);
     };
-    const NAMES = { companies: 'Companies', futures: 'Futures', spot: 'Spot trading', adoption: 'Everyday use' };
+    const NAMES = { companies: 'Companies', futures: 'Futures', spot: 'Spot trading', nodes: 'Nodes', adoption: 'Everyday use' };
     layers.forEach(L => tabs.append(h('button', { type: 'button', role: 'tab', 'data-id': L.id, class: L.available ? '' : 'off', onclick: () => choose(L.id) }, NAMES[L.id] || L.title)));
     show(h('h1', null, 'Bitcoin around the world'),
       h('p', { class: 'sub' }, 'Where Bitcoin is held and traded, from live public data. Drag the globe to turn it, or tap a country.'),
       tabs,
       h('div', { class: 'world' }, h('div', { class: 'gwrap' }, canvas, info, lr.status === 'rejected' ? h('p', { class: 'sub' }, 'The map outline is not available right now, so only the countries are shown.') : null), h('div', null, gq, list, h('div', { class: 'pager' }, gmore, gcsv), about)));
-    choose(layers.find(l => l.id === 'companies' && l.available) ? 'companies' : layers.find(l => l.available).id);
+    choose(want && layers.find(l => l.id === want && l.available) ? want : layers.find(l => l.id === 'companies' && l.available) ? 'companies' : layers.find(l => l.available).id);
     G.start();
   }
 
@@ -517,15 +517,20 @@
         card('#/track', 'Track a payment', 'Did it arrive? How many confirmations? Is it stuck, and what can you do?'),
         card('#/request', 'Request a payment', 'Make a QR code and link for an exact amount, then watch it arrive.'),
         card('#/check', 'Before you send', 'Check the address, amount and fee before you press send.'),
-        X.filter(x => ['stuck', 'timing', 'lightning'].includes(x[0])).map(x => card('#/tools/' + x[0], x[1], x[2])),
+        X.filter(x => ['stuck', 'timing', 'lightning', 'lnaddr'].includes(x[0])).map(x => card('#/tools/' + x[0], x[1], x[2])),
         card('#/tools/fees', 'Fee calculator', 'What sending costs right now, by wallet type, and a transaction ID from raw data.')),
       h('h2', { class: 'grp' }, 'Keep your Bitcoin safe'),
-      h('div', { class: 'tools' }, X.filter(x => ['health', 'message', 'backup'].includes(x[0])).map(x => card('#/tools/' + x[0], x[1], x[2]))),
+      h('div', { class: 'tools' }, X.filter(x => ['qr', 'health', 'message', 'backup'].includes(x[0])).map(x => card('#/tools/' + x[0], x[1], x[2]))),
       h('h2', { class: 'grp' }, 'Markets'),
       h('div', { class: 'tools' }, h('a', { class: 'tool', href: '/markets' }, h('b', null, 'Bitcoin markets'), h('span', null, 'Live price, candles, exchanges ranked by depth, futures and company holdings.')), h('a', { class: 'tool', href: '/markets#alerts' }, h('b', null, 'Price alerts'), h('span', null, 'An alert when Bitcoin crosses a price you choose.')), h('a', { class: 'tool', href: '/markets#widgets' }, h('b', null, 'Widgets for your website'), h('span', null, 'A live price, fee or market box for any site, in one line.'))),
+      X.filter(x => ['impact', 'reserves'].includes(x[0])).length ? h('div', { class: 'tools', style: 'margin-top:12px' }, X.filter(x => ['impact', 'reserves'].includes(x[0])).map(x => card('#/tools/' + x[0], x[1], x[2]))) : null,
       h('h2', { class: 'grp' }, 'Watch and plan'),
       h('div', { class: 'tools' }, X.filter(x => ['watch', 'clock', 'mining', 'convert'].includes(x[0])).map(x => card('#/tools/' + x[0], x[1], x[2])),
-        card('#/savings', 'Savings calculator', 'What saving a little every week or month would be worth today.')),
+        card('#/savings', 'Savings calculator', 'What saving a little every week or month would be worth today.'),
+        X.filter(x => ['time', 'bot'].includes(x[0])).map(x => card('#/tools/' + x[0], x[1], x[2])),
+        card('#/world/nodes', 'Bitcoin node map', 'Where the computers running Bitcoin are, by country, on the live globe.')),
+      h('h2', { class: 'grp' }, 'Learn'),
+      h('div', { class: 'tools' }, X.filter(x => ['learn'].includes(x[0])).map(x => card('#/tools/' + x[0], x[1], x[2]))),
       h('h2', { class: 'grp' }, 'Coming in 2028 on paid plans'),
       h('p', { class: 'sub' }, 'On-chain tools planned for the Pro plan ($19 a month), with bulk versions on Business ($99 a month). Your own wallet signs every transaction. They are not available yet, and plans and prices may change before they open. Everything above stays free.'),
       h('div', { class: 'tools' }, (window.KXT ? window.KXT.SOON : []).map(([t, plan, text]) => h('div', { class: 'tool soon', 'aria-disabled': 'true' }, h('span', { class: 'soontag' }, 'Coming soon · ' + plan), h('b', null, t), h('span', null, text)))));
@@ -779,7 +784,7 @@
       else if (kind === 'tx' && id) { document.title = 'Transaction ' + short(id) + ' · Krutez'; await txPage(id, token); }
       else if (kind === 'address' && id) { document.title = 'Address ' + short(id) + ' · Krutez'; await addressPage(id, extra, token); }
       else if (kind === 'mempool') { document.title = 'Mempool · Krutez'; await mempoolPage(token); route.timer = setInterval(() => { if (!document.hidden && token === route.token) mempoolPage(token).catch(() => {}); }, 15000); }
-      else if (kind === 'world') { document.title = 'Bitcoin around the world · Krutez'; await worldPage(token); }
+      else if (kind === 'world') { document.title = 'Bitcoin around the world · Krutez'; await worldPage(token, id); }
       else if (kind === 'news') { document.title = 'Bitcoin news · Krutez'; await newsPage(token); route.timer = setInterval(() => { if (!document.hidden && token === route.token) { const y = scrollY; newsPage(token).then(() => scrollTo(0, y)).catch(() => {}); } }, 300000); }
       else if (kind === 'tools' && (id === 'fees' || id === 'more')) { document.title = 'Bitcoin tools · Krutez'; await toolsPage(token); }
       else if (kind === 'tools' && id && window.KXT && window.KXT.has(id)) { document.title = window.KXT.title(id) + ' · Krutez'; await window.KXT.pages[id](K, parts.slice(2), token); }

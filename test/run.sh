@@ -13,6 +13,7 @@ node world.js
 node verify.js
 node btctools.js
 node market.js
+node extra.js
 if python3 -c "import cv2" 2>/dev/null; then python3 qr.py; fi
 node btclimit.js
 node cache.js

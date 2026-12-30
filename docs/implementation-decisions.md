@@ -154,3 +154,13 @@ No secrets, tokens or personal data are recorded here.
 - The price is described as planned, not an offer to sell, and subject to change. No raise amount or funding round appears anywhere public.
 
 - The owner asked that nothing public mention the earlier supply figure, so the change notes and the 1.12 change-log entry don't state it.
+
+## Eight more free tools; whitepaper 1.13 (30 December 2026)
+- New file explorer-more.js adds seven pages to the explorer tools (#/tools/qr, lnaddr, impact, time, reserves, bot, learn) and the globe gains a Nodes layer (#/world/nodes).
+- QR check reads codes with the browser's BarcodeDetector where it exists, otherwise jsQR (Apache 2.0, /jsqr.js, loaded only on that page). Seed phrases and private keys are recognised, stopped with a warning and never shown back. The camera is allowed for Krutez's own pages only (Permissions-Policy camera=(self)).
+- Lightning address check: api/_lib/extra.js asks the Lightning server for its LNURL-pay details. To stop the server being used to reach private networks, every resolved address is checked, the connection uses the checked address, redirects are refused, answers are capped at 64 KB and 6 seconds, and only https on port 443 is allowed. Limit 12 checks a minute per visitor.
+- Price impact is an estimate from the ±2% order-book depth Krutez already collects, assuming the orders in that band are even; unusual markets are left out.
+- Time machine uses the daily price history and the block at the end of the chosen day; supply and reward come from the height. Reserve checker: up to 20 addresses, 5 checks a minute.
+- Node map: reachable nodes from a public crawler, counted by country; Tor nodes have no location and are reported apart. Labelled "Bitcoin network data".
+- Community bot runs in the visitor's browser and posts to their own Discord webhook or Telegram bot; those secrets stay in the browser and go only to Discord or Telegram (CSP connect-src now includes api.telegram.org). Always-on bots wait for a server and database.
+- Tests: test/extra.js (47 checks, including private-network blocking) and a browser test of every new page on a phone and a desktop.

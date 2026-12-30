@@ -412,6 +412,14 @@ const feeHistory = async () => {
   return { data: r.value, source: 'mempool.space', cached: r.cached };
 };
 
+// The last block found at or before a moment (unix seconds), for the time machine.
+const blockAtTime = async ts => {
+  const t = Number(ts); if (!Number.isSafeInteger(t) || t < 1231006505) throw new Problem(400, 'INVALID_TIME', 'That moment is before Bitcoin started.');
+  const r = await cached('bat:' + t, 3600000, async () => grab(PRIMARY + '/v1/mining/blocks/timestamp/' + t, 10000));
+  const d = r.value; if (!d || !Number.isInteger(d.height)) throw new Problem(502, 'PROVIDER_ERROR', 'The block for that moment could not be found.');
+  return { data: { height: d.height, hash: hex(String(d.hash || '')), time: int(Date.parse(d.timestamp) / 1000 | 0) }, source: 'mempool.space', cached: r.cached };
+};
+
 // What mining earns: network hashrate and difficulty, and the fees in the last 144 blocks (about a day).
 const mining = async () => {
   const r = await cached('mining', 600000, async () => {
@@ -431,4 +439,4 @@ const mining = async () => {
   return { data: r.value, source: 'mempool.space', cached: r.cached };
 };
 
-module.exports = { utxos, feeHistory, mining, cacheBytes, raw, history, blocks, block, blockTxs, blockTxids, txHex, outspends, mempool, search, normBlock, height, blockHash, Problem, txid, address, normTx, effect, ingest, btc, toSats, tx, addressSummary, addressTxs, network, price, whales, tipHeight, setFetch, TXID, ADDRESS };
+module.exports = { blockAtTime, utxos, feeHistory, mining, cacheBytes, raw, history, blocks, block, blockTxs, blockTxids, txHex, outspends, mempool, search, normBlock, height, blockHash, Problem, txid, address, normTx, effect, ingest, btc, toSats, tx, addressSummary, addressTxs, network, price, whales, tipHeight, setFetch, TXID, ADDRESS };

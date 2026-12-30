@@ -98,12 +98,21 @@ const layerAdoption = () => {
   return { id: 'adoption', title: 'Everyday crypto use (yearly ranking)', unit: 'rank', source: 'Independent industry research, 2026 index', note: 'Where ordinary people use crypto most, July 2025 to June 2026, weighted by purchasing power. Published once a year on 23 September 2026. Ranks 14 to 19 are not listed here because they were not published in the sources checked.', asOf: '2026-09-23T00:00:00.000Z', total: null, entities: 117, items, unplacedValue: 0, unplacedCount: 0 };
 };
 
+// Reachable Bitcoin nodes, counted by country. Nodes on Tor have no location and are listed apart.
+const layerNodes = async () => {
+  const X = require('./extra.js');
+  const d = await X.nodes();
+  const g = byCountry(d.byCountry.map(([cc, n]) => ({ country: cc, value: n })));
+  const hidden = d.tor + d.unknown + g.unplacedValue;
+  return { id: 'nodes', title: 'Bitcoin nodes', unit: 'nodes', source: 'Bitcoin network data', note: 'Computers running Bitcoin that accept connections, by country. ' + Math.round(d.tor / d.total * 100) + '% of them run over Tor, which hides their location, so they are not on the map. Nodes that refuse outside connections are not counted at all.', total: d.total, entities: null, items: g.items, unplacedValue: hidden, unplacedCount: hidden, snapshotAt: d.at };
+};
+
 const world = async () => {
   const r = await cached('world', 15 * 60000, async () => {
-    const tries = await Promise.allSettled([layerCompanies(), layerExchanges('futures'), layerExchanges('spot')]);
-    const layers = tries.map((t, i) => t.status === 'fulfilled' ? { ...t.value, available: true, fetchedAt: new Date().toISOString() } : { id: ['companies', 'futures', 'spot'][i], available: false, message: 'Not available right now. Try again later.' });
+    const tries = await Promise.allSettled([layerCompanies(), layerExchanges('futures'), layerExchanges('spot'), layerNodes()]);
+    const layers = tries.map((t, i) => t.status === 'fulfilled' ? { ...t.value, available: true, fetchedAt: new Date().toISOString() } : { id: ['companies', 'futures', 'spot', 'nodes'][i], available: false, message: 'Not available right now. Try again later.' });
     layers.push({ ...layerAdoption(), available: true });
-    if (!layers.slice(0, 3).some(l => l.available)) throw new Problem(502, 'PROVIDER_ERROR', 'World data is not available right now.');
+    if (!layers.slice(0, 4).some(l => l.available)) throw new Problem(502, 'PROVIDER_ERROR', 'World data is not available right now.');
     return { layers };
   });
   return { data: r.value, source: 'CoinGecko + Chainalysis', cached: r.cached };
