@@ -149,6 +149,8 @@ No secrets, tokens or personal data are recorded here.
 - The list lives once in features.py (ADV2028) and is copied into explorer-tools.js (KXT.SOON), the home page pricing section and grid, whitepaper 7.1, appendix B and the creator kit. The markets page no longer promises ETF flows for 2028.
 
 ## KRTZ supply 500M and planned price $0.06; whitepaper 1.12 (30 December 2026)
-- The developer asked to cut the total supply to 500,000,000 KRTZ and keep the fully diluted value at or below $50M, with $20–40M acceptable. The owner chose $0.06 per KRTZ ($30M FDV) and asked for the price to be shown publicly.
-- Shares and unlock schedules did not change, so every amount is halved (whitepaper 9, 10 and Appendix A, tokenomics page, home page, app.js allocation text, unlock CSV, Excel, one-page PDF, creator kit).
+- The developer asked for a total supply of 500,000,000 KRTZ and to keep the fully diluted value at or below $50M, with $20–40M acceptable. The owner chose $0.06 per KRTZ ($30M FDV) and asked for the price to be shown publicly.
+- Shares and unlock schedules did not change. Amounts updated in (whitepaper 9, 10 and Appendix A, tokenomics page, home page, app.js allocation text, unlock CSV, Excel, one-page PDF, creator kit).
 - The price is described as planned, not an offer to sell, and subject to change. No raise amount or funding round appears anywhere public.
+
+- The owner asked that nothing public mention the earlier supply figure, so the change notes and the 1.12 change-log entry don't state it.
