@@ -102,10 +102,27 @@ const layerAdoption = () => {
 const layerNodes = async () => {
   const X = require('./extra.js');
   const d = await X.nodes();
-  if (!d.byCountry.length) throw new Problem(502, 'PROVIDER_ERROR', 'Node countries are not available right now.');
-  const g = byCountry(d.byCountry.map(([country, n]) => ({ country, value: n })));
-  const placed = g.items.reduce((a, b) => a + b.value, 0);
-  return { id: 'nodes', title: 'Bitcoin nodes', unit: 'nodes', source: 'Bitcoin network data', note: 'Computers running Bitcoin that accept connections, in the countries with the most of them. ' + Math.round(d.tor / d.total * 100) + '% run over Tor, which hides their location. Nodes that refuse outside connections are not counted at all.', total: d.total, entities: null, items: g.items, unplacedValue: d.total - placed, unplacedCount: d.total - placed, snapshotAt: d.at };
+  const torPct = Math.round(d.tor / d.total * 100);
+  if (d.byCountry.length) {
+    const g = byCountry(d.byCountry.map(([country, n]) => ({ country, value: n })));
+    const placed = g.items.reduce((a, b) => a + b.value, 0);
+    return { id: 'nodes', title: 'Bitcoin nodes', unit: 'nodes', source: 'Bitcoin network data', note: 'Computers running Bitcoin that accept connections, in the countries with the most of them. ' + torPct + '% run over Tor, which hides their location. Nodes that refuse outside connections are not counted at all.', total: d.total, entities: null, items: g.items, unplacedValue: d.total - placed, unplacedCount: d.total - placed, snapshotAt: d.at };
+  }
+  if (!d.coords.length) throw new Problem(502, 'PROVIDER_ERROR', 'Node locations are not available right now.');
+  // Each location is a town or city with at least one node, placed in the country whose border contains it.
+  const rad = Math.PI / 180, dist = (a, b, c, e) => 6371 * Math.acos(Math.min(1, Math.sin(a * rad) * Math.sin(c * rad) + Math.cos(a * rad) * Math.cos(c * rad) * Math.cos((b - e) * rad)));
+  const borders = require('./countries-110m.json'); // Natural Earth 1:110m countries, public domain
+  const rows = []; let off = 0;
+  for (const [la, lo] of d.coords) {
+    // Small places missing from the simplified borders (Singapore, Hong Kong, Luxembourg…) are matched by their centre first.
+    let where = null; for (const [code, , cla, clo] of C) if (dist(la, lo, cla, clo) <= 40) { where = code; break; }
+    if (!where) { const hit = borders.find(([, , [x0, y0, x1, y1], rings]) => lo >= x0 && lo <= x1 && la >= y0 && la <= y1 && rings.some(r => inside(lo, la, r))); if (hit) where = hit[0]; }
+    // A coastal city can fall just outside a simplified border: take the nearest border point within 150 km.
+    if (!where) { let bd = 150; for (const [code, , [x0, y0, x1, y1], rings] of borders) { if (lo < x0 - 2 || lo > x1 + 2 || la < y0 - 2 || la > y1 + 2) continue; for (const r of rings) for (const [x, y] of r) { const k = dist(la, lo, y, x); if (k < bd) { bd = k; where = code; } } } }
+    if (where && place(where)) rows.push({ country: where, value: 1 }); else off++;
+  }
+  const g = byCountry(rows);
+  return { id: 'nodes', title: 'Places running Bitcoin nodes', unit: 'places', source: 'Bitcoin network data', note: 'Towns and cities with at least one Bitcoin node that accepts connections, counted by country from simplified borders, so a few places near a border or coast can land in a neighbour. ' + d.total.toLocaleString('en-US') + ' nodes in total; ' + torPct + '% run over Tor and have no location.', total: d.coords.length, entities: null, items: g.items, unplacedValue: off, unplacedCount: off, snapshotAt: d.at };
 };
 
 const world = async () => {

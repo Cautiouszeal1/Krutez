@@ -168,7 +168,12 @@ let pullPage = async () => {
   if (!r.ok) throw new Problem(502, 'PROVIDER_ERROR', 'Node countries are not available right now.');
   return r.text();
 };
-const setNodes = (f, page) => { pullNodes = f; if (page) pullPage = page; cache.delete('nodes'); };
+let pullCoords = async () => {
+  const r = await fetch('https://bitnodes.io/api/v1/snapshots/latest/?field=coordinates', { signal: AbortSignal.timeout(15000), headers: { accept: 'application/json' }, redirect: 'follow' });
+  if (!r.ok) throw new Problem(502, 'PROVIDER_ERROR', 'Node locations are not available right now.');
+  return r.json();
+};
+const setNodes = (f, page, coords) => { pullNodes = f; if (page) pullPage = page; if (coords) pullCoords = coords; cache.delete('nodes'); };
 // "Top 10 countries ... RANK COUNTRY NODES 1 n/a 14991 (63.83%) 2 United States 2650 (11.28%) ..."
 const topCountries = html => {
   const text = String(html).replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&rsquo;/g, "'").replace(/\s+/g, ' ');
@@ -180,14 +185,15 @@ const topCountries = html => {
 };
 const nodes = async () => {
   const r = await cached('nodes', 3600000, async () => {
-    const [api, page] = await Promise.allSettled([pullNodes(), pullPage()]);
+    const [api, page, co] = await Promise.allSettled([pullNodes(), pullPage(), pullCoords()]);
     const j = api.status === 'fulfilled' ? api.value : null;
     const all = j && j.nodes && typeof j.nodes === 'object' ? j.nodes : null;
     if (!all) throw new Problem(502, 'PROVIDER_ERROR', 'Node data is not available right now.');
     let tor = 0, total = 0;
     for (const addr of Object.keys(all)) { total++; if (/\.onion/i.test(addr)) tor++; }
     const top = page.status === 'fulfilled' ? topCountries(page.value) : [];
-    return { total, tor, byCountry: top, at: Number.isInteger(j.timestamp) ? j.timestamp : null, height: Number.isInteger(j.latest_height) ? j.latest_height : null };
+    const coords = co.status === 'fulfilled' && Array.isArray(co.value && co.value.coordinates) ? co.value.coordinates.filter(c => Array.isArray(c) && Number.isFinite(c[0]) && Number.isFinite(c[1]) && Math.abs(c[0]) <= 90 && Math.abs(c[1]) <= 180).map(c => [c[0], c[1]]) : [];
+    return { total, tor, byCountry: top, coords, at: Number.isInteger(j.timestamp) ? j.timestamp : null, height: Number.isInteger(j.latest_height) ? j.latest_height : null };
   });
   return r.value;
 };
