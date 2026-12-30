@@ -460,7 +460,7 @@
         return li;
       }));
       const tot = L.total ? ' Total: ' + fmtVal(L.total, L.unit) + (L.entities ? ' across ' + L.entities.toLocaleString('en-US') + (L.id === 'companies' ? ' companies' : ' exchanges') : '') + '.' : '';
-      const miss = L.unplacedValue > 0 ? (L.id === 'nodes' ? ' Not on the map (Tor or no location): ' : ' Not on the map (no country given): ') + fmtVal(L.unplacedValue, L.unit) + '.' : '';
+      const miss = L.unplacedValue > 0 ? (L.id === 'nodes' ? ' Not on the map (Tor, or outside the top countries): ' : ' Not on the map (no country given): ') + fmtVal(L.unplacedValue, L.unit) + '.' : '';
       about.replaceChildren(L.note + tot + miss + ' ', h('b', null, L.source), L.asOf ? ' · ' + new Date(L.asOf).toLocaleDateString(undefined, { dateStyle: 'medium' }) : L.fetchedAt ? ' · updated ' + ago(Date.parse(L.fetchedAt) / 1000) : '');
       if (items[0]) pickRow(items[0]);
     };

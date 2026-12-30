@@ -76,10 +76,12 @@ const fails = async (f, code) => { try { await f(); return false; } catch (e) { 
   t('reserves empty', (await fails(() => X.reserves('  '), 'NO_ADDRESSES')) === true);
 
   // ---- nodes ----
-  X.setNodes(async () => ({ timestamp: 1798600000, latest_height: 982249, nodes: { '1.2.3.4:8333': [70016, '/Satoshi:30.2.0/', 0, 9, 982249, '', 'Austin', 'US', 30, -97], '5.6.7.8:8333': [0, '', 0, 0, 0, '', '', 'DE'], '9.9.9.9:8333': [0, '', 0, 0, 0, '', '', 'US'], 'abc.onion:8333': [0, '', 0, 0, 0, '', '', null], '[2001::1]:8333': [0, '', 0, 0, 0, '', '', ''] } }));
+  const page = '<h3>Top 10 countries with their respective number of reachable nodes.</h3><table><tr><td>1</td><td>n/a</td><td>3 (60.00%)</td></tr><tr><td>2</td><td><a>United States</a></td><td>2 (20.00%)</td></tr><tr><td>3</td><td>Germany</td><td>1 (10.00%)</td></tr></table><a>All (2)</a>';
+  X.setNodes(async () => ({ timestamp: 1798600000, latest_height: 982249, nodes: { '1.2.3.4:8333': [70016, '/Satoshi:30.2.0/', 0, 9, 982249], '5.6.7.8:8333': [0, '', 0, 0, 0], 'a.onion:8333': [0, '', 0, 0, 0], 'b.onion:8333': [0, '', 0, 0, 0], 'c.onion:8333': [0, '', 0, 0, 0] } }), async () => page);
   const nd = await X.nodes();
-  t('nodes counted', nd.total === 5 && nd.tor === 1 && nd.unknown === 1, nd);
-  t('nodes by country', JSON.stringify(nd.byCountry) === JSON.stringify([['US', 2], ['DE', 1]]), nd.byCountry);
+  t('nodes counted', nd.total === 5 && nd.tor === 3, nd);
+  t('nodes top countries', JSON.stringify(nd.byCountry) === JSON.stringify([['United States', 2], ['Germany', 1]]), nd.byCountry);
+  t('nodes page without table', X.topCountries('<p>nothing</p>').length === 0);
 
   console.log(`extra: ${ok} passed, ${bad} failed`);
   process.exit(bad ? 1 : 0);

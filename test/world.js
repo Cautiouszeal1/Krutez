@@ -46,7 +46,7 @@ W.setFetch(async url => {
   if (down.has(url) || !(url in fx)) return { ok: false, status: 500, json: async () => ({}), text: async () => '' };
   return { ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(fx[url])), text: async () => fx[url] };
 });
-require('../api/_lib/extra.js').setNodes(async () => ({ timestamp: 1798600000, nodes: { '1.2.3.4:8333': [0, '', 0, 0, 0, '', '', 'US'], '5.6.7.8:8333': [0, '', 0, 0, 0, '', '', 'DE'], 'x.onion:8333': [0, '', 0, 0, 0, '', '', null] } }));
+require('../api/_lib/extra.js').setNodes(async () => ({ timestamp: 1798600000, nodes: { '1.2.3.4:8333': [0, '', 0, 0, 0], '5.6.7.8:8333': [0, '', 0, 0, 0], 'x.onion:8333': [0, '', 0, 0, 0] } }), async () => 'Top 10 countries <td>1</td><td>n/a</td><td>1 (33.33%)</td><td>2</td><td>United States</td><td>1 (33.33%)</td><td>3</td><td>Germany</td><td>1 (33.33%)</td> All (2)');
 const api = require('../api/btc.js');
 const call = query => new Promise(done => {
   const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, json(j) { done({ s: this.code, j, h: this.headers }); } };
@@ -61,7 +61,7 @@ const call = query => new Promise(done => {
   t('companies without a country are counted', L.companies.unplacedValue === 10);
   t('futures open interest by registered country', L.futures.items[0].country === 'Cayman Islands' && L.futures.items[1].value === 150000.5 && /registered/.test(L.futures.note));
   t('spot volume says trading, not net buying', L.spot.items[0].code === 'US' && /not net buying/.test(L.spot.note));
-  t('nodes by country, Tor kept off the map', L.nodes.available && L.nodes.items[0].code === 'US' && L.nodes.total === 3 && L.nodes.unplacedValue === 1 && /Tor/.test(L.nodes.note), L.nodes);
+  t('nodes by country, Tor kept off the map', L.nodes.available && L.nodes.items.length === 2 && L.nodes.total === 3 && L.nodes.unplacedValue === 1 && /Tor/.test(L.nodes.note), L.nodes);
   t('adoption uses published ranks only', L.adoption.items[0].country === 'Brazil' && L.adoption.items[0].rank === 1 && L.adoption.items[2].country === 'Nigeria' && L.adoption.items.length === 14);
   t('world cached at the edge for 15 minutes', /s-maxage=900/.test(r.h['Cache-Control']));
   const shown = JSON.stringify(r.j);

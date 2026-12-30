@@ -155,37 +155,41 @@ const reserves = async list => {
 };
 
 // ---------- reachable Bitcoin nodes by country ----------
-// A public crawler connects to every node that accepts connections and records its country. Nodes reached over Tor
-// have no location, so they are counted separately and never placed on the map.
+// A public crawler connects to every node that accepts connections. Its snapshot API gives the total and which nodes
+// are on Tor; its snapshot page lists the countries with the most nodes. Nodes on Tor have no location, so they are
+// counted apart and never placed on the map.
 let pullNodes = async () => {
   const r = await fetch('https://bitnodes.io/api/v1/snapshots/latest/', { signal: AbortSignal.timeout(15000), headers: { accept: 'application/json' }, redirect: 'follow' });
   if (!r.ok) throw new Problem(502, 'PROVIDER_ERROR', 'Node data is not available right now.');
   return r.json();
 };
-const setNodes = f => { pullNodes = f; cache.delete('nodes'); };
-let pullCoords = async () => {
-  const r = await fetch('https://bitnodes.io/api/v1/snapshots/latest/?field=coordinates', { signal: AbortSignal.timeout(15000), headers: { accept: 'application/json' }, redirect: 'follow' });
-  if (!r.ok) return { status: r.status };
-  return r.json();
+let pullPage = async () => {
+  const r = await fetch('https://bitnodes.io/nodes/', { signal: AbortSignal.timeout(15000), headers: { accept: 'text/html' }, redirect: 'follow' });
+  if (!r.ok) throw new Problem(502, 'PROVIDER_ERROR', 'Node countries are not available right now.');
+  return r.text();
+};
+const setNodes = (f, page) => { pullNodes = f; if (page) pullPage = page; cache.delete('nodes'); };
+// "Top 10 countries ... RANK COUNTRY NODES 1 n/a 14991 (63.83%) 2 United States 2650 (11.28%) ..."
+const topCountries = html => {
+  const text = String(html).replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&rsquo;/g, "'").replace(/\s+/g, ' ');
+  const at = text.search(/Top 10 countries/i); if (at < 0) return [];
+  const part = text.slice(at, at + 2000).split(/Top 10 networks|All \(\d+\)/i)[0];
+  const out = []; const re = /\b(\d{1,2}) ([A-Za-z\u00c0-\u017f][A-Za-z\u00c0-\u017f .,'()/-]{1,60}?) (\d{1,6}) \(([\d.]+)%\)/g; let m;
+  while ((m = re.exec(part))) { const name = m[2].trim(); if (!/^n\/a$/i.test(name)) out.push([name, Number(m[3])]); }
+  return out.slice(0, 12);
 };
 const nodes = async () => {
   const r = await cached('nodes', 3600000, async () => {
-    const j = await pullNodes();
-    let cdbg = null; try { const c = await pullCoords(); cdbg = c && typeof c === 'object' ? Object.keys(c).slice(0, 6).map(k => k + ':' + (Array.isArray(c[k]) ? 'arr' + c[k].length + ':' + JSON.stringify(c[k][0]).slice(0, 60) : typeof c[k])) : typeof c; } catch (e) { cdbg = 'err ' + e.message; }
+    const [api, page] = await Promise.allSettled([pullNodes(), pullPage()]);
+    const j = api.status === 'fulfilled' ? api.value : null;
     const all = j && j.nodes && typeof j.nodes === 'object' ? j.nodes : null;
     if (!all) throw new Problem(502, 'PROVIDER_ERROR', 'Node data is not available right now.');
-    const by = new Map(); let tor = 0, unknown = 0, total = 0, shape = null;
-    for (const [addr, v] of Object.entries(all)) {
-      total++;
-      if (/\.onion/i.test(addr)) { tor++; continue; }
-      // The country code is normally the 8th field; look in the fields around it too, in case the layout shifts.
-      const cc = Array.isArray(v) ? [v[7], ...v.slice(5, 11)].find(x => typeof x === 'string' && /^[A-Za-z]{2}$/.test(x) && !/^(ok|na)$/i.test(x)) : null;
-      if (!cc) { unknown++; if (!shape) shape = Array.isArray(v) ? v.map(x => typeof x === 'string' ? (x.length <= 3 ? x : 's' + x.length) : x === null ? 'null' : typeof x) : typeof v; continue; }
-      const C = cc.toUpperCase(); by.set(C, (by.get(C) || 0) + 1);
-    }
-    return { shape: [shape, cdbg], total, tor, unknown, byCountry: [...by.entries()].sort((a, b) => b[1] - a[1]), at: Number.isInteger(j.timestamp) ? j.timestamp : null, height: Number.isInteger(j.latest_height) ? j.latest_height : null };
+    let tor = 0, total = 0;
+    for (const addr of Object.keys(all)) { total++; if (/\.onion/i.test(addr)) tor++; }
+    const top = page.status === 'fulfilled' ? topCountries(page.value) : [];
+    return { total, tor, byCountry: top, at: Number.isInteger(j.timestamp) ? j.timestamp : null, height: Number.isInteger(j.latest_height) ? j.latest_height : null };
   });
   return r.value;
 };
 
-module.exports = { lnurlp, timeMachine, reserves, nodes, setRequester, setNodes, isPrivate, supplyAt, _cache: cache };
+module.exports = { lnurlp, timeMachine, reserves, nodes, topCountries, setRequester, setNodes, isPrivate, supplyAt, _cache: cache };
