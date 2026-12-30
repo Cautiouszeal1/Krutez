@@ -172,9 +172,10 @@ const nodes = async () => {
     for (const [addr, v] of Object.entries(all)) {
       total++;
       if (/\.onion/i.test(addr)) { tor++; continue; }
-      const cc = Array.isArray(v) && typeof v[7] === 'string' && /^[A-Z]{2}$/.test(v[7]) ? v[7] : null;
+      // The country code is normally the 8th field; look in the fields around it too, in case the layout shifts.
+      const cc = Array.isArray(v) ? [v[7], ...v.slice(5, 11)].find(x => typeof x === 'string' && /^[A-Za-z]{2}$/.test(x) && !/^(ok|na)$/i.test(x)) : null;
       if (!cc) { unknown++; continue; }
-      by.set(cc, (by.get(cc) || 0) + 1);
+      const C = cc.toUpperCase(); by.set(C, (by.get(C) || 0) + 1);
     }
     return { total, tor, unknown, byCountry: [...by.entries()].sort((a, b) => b[1] - a[1]), at: Number.isInteger(j.timestamp) ? j.timestamp : null, height: Number.isInteger(j.latest_height) ? j.latest_height : null };
   });
