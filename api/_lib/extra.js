@@ -163,9 +163,15 @@ let pullNodes = async () => {
   return r.json();
 };
 const setNodes = f => { pullNodes = f; cache.delete('nodes'); };
+let pullCoords = async () => {
+  const r = await fetch('https://bitnodes.io/api/v1/snapshots/latest/?field=coordinates', { signal: AbortSignal.timeout(15000), headers: { accept: 'application/json' }, redirect: 'follow' });
+  if (!r.ok) return { status: r.status };
+  return r.json();
+};
 const nodes = async () => {
   const r = await cached('nodes', 3600000, async () => {
     const j = await pullNodes();
+    let cdbg = null; try { const c = await pullCoords(); cdbg = c && typeof c === 'object' ? Object.keys(c).slice(0, 6).map(k => k + ':' + (Array.isArray(c[k]) ? 'arr' + c[k].length + ':' + JSON.stringify(c[k][0]).slice(0, 60) : typeof c[k])) : typeof c; } catch (e) { cdbg = 'err ' + e.message; }
     const all = j && j.nodes && typeof j.nodes === 'object' ? j.nodes : null;
     if (!all) throw new Problem(502, 'PROVIDER_ERROR', 'Node data is not available right now.');
     const by = new Map(); let tor = 0, unknown = 0, total = 0, shape = null;
@@ -177,7 +183,7 @@ const nodes = async () => {
       if (!cc) { unknown++; if (!shape) shape = Array.isArray(v) ? v.map(x => typeof x === 'string' ? (x.length <= 3 ? x : 's' + x.length) : x === null ? 'null' : typeof x) : typeof v; continue; }
       const C = cc.toUpperCase(); by.set(C, (by.get(C) || 0) + 1);
     }
-    return { shape, total, tor, unknown, byCountry: [...by.entries()].sort((a, b) => b[1] - a[1]), at: Number.isInteger(j.timestamp) ? j.timestamp : null, height: Number.isInteger(j.latest_height) ? j.latest_height : null };
+    return { shape: [shape, cdbg], total, tor, unknown, byCountry: [...by.entries()].sort((a, b) => b[1] - a[1]), at: Number.isInteger(j.timestamp) ? j.timestamp : null, height: Number.isInteger(j.latest_height) ? j.latest_height : null };
   });
   return r.value;
 };
