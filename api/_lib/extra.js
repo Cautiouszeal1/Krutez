@@ -168,16 +168,16 @@ const nodes = async () => {
     const j = await pullNodes();
     const all = j && j.nodes && typeof j.nodes === 'object' ? j.nodes : null;
     if (!all) throw new Problem(502, 'PROVIDER_ERROR', 'Node data is not available right now.');
-    const by = new Map(); let tor = 0, unknown = 0, total = 0;
+    const by = new Map(); let tor = 0, unknown = 0, total = 0, shape = null;
     for (const [addr, v] of Object.entries(all)) {
       total++;
       if (/\.onion/i.test(addr)) { tor++; continue; }
       // The country code is normally the 8th field; look in the fields around it too, in case the layout shifts.
       const cc = Array.isArray(v) ? [v[7], ...v.slice(5, 11)].find(x => typeof x === 'string' && /^[A-Za-z]{2}$/.test(x) && !/^(ok|na)$/i.test(x)) : null;
-      if (!cc) { unknown++; continue; }
+      if (!cc) { unknown++; if (!shape) shape = Array.isArray(v) ? v.map(x => typeof x === 'string' ? (x.length <= 3 ? x : 's' + x.length) : x === null ? 'null' : typeof x) : typeof v; continue; }
       const C = cc.toUpperCase(); by.set(C, (by.get(C) || 0) + 1);
     }
-    return { total, tor, unknown, byCountry: [...by.entries()].sort((a, b) => b[1] - a[1]), at: Number.isInteger(j.timestamp) ? j.timestamp : null, height: Number.isInteger(j.latest_height) ? j.latest_height : null };
+    return { shape, total, tor, unknown, byCountry: [...by.entries()].sort((a, b) => b[1] - a[1]), at: Number.isInteger(j.timestamp) ? j.timestamp : null, height: Number.isInteger(j.latest_height) ? j.latest_height : null };
   });
   return r.value;
 };

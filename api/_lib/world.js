@@ -104,7 +104,7 @@ const layerNodes = async () => {
   const d = await X.nodes();
   const g = byCountry(d.byCountry.map(([cc, n]) => ({ country: cc, value: n })));
   const hidden = d.tor + d.unknown + g.unplacedValue;
-  return { id: 'nodes', title: 'Bitcoin nodes', unit: 'nodes', source: 'Bitcoin network data', note: 'Computers running Bitcoin that accept connections, by country. ' + Math.round(d.tor / d.total * 100) + '% of them run over Tor, which hides their location, so they are not on the map. Nodes that refuse outside connections are not counted at all.', total: d.total, entities: null, items: g.items, unplacedValue: hidden, unplacedCount: hidden, snapshotAt: d.at };
+  return { id: 'nodes', title: 'Bitcoin nodes', unit: 'nodes', source: 'Bitcoin network data', note: 'Computers running Bitcoin that accept connections, by country. ' + Math.round(d.tor / d.total * 100) + '% of them run over Tor, which hides their location, so they are not on the map. Nodes that refuse outside connections are not counted at all.', total: d.total, entities: null, items: g.items, unplacedValue: hidden, unplacedCount: hidden, snapshotAt: d.at, debugShape: d.shape };
 };
 
 const world = async () => {
