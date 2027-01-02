@@ -164,3 +164,15 @@ No secrets, tokens or personal data are recorded here.
 - Node map: reachable nodes from a public crawler, counted by country; Tor nodes have no location and are reported apart. Labelled "Bitcoin network data".
 - Community bot runs in the visitor's browser and posts to their own Discord webhook or Telegram bot; those secrets stay in the browser and go only to Discord or Telegram (CSP connect-src now includes api.telegram.org). Always-on bots wait for a server and database.
 - Tests: test/extra.js (47 checks, including private-network blocking) and a browser test of every new page on a phone and a desktop.
+
+## January 2027: 28-tool platform build (whitepaper 1.14)
+
+- Kept the plain HTML/JS architecture and the Light ash design (owner's choice) instead of the navy and purple React redesign in the brief. New tools register in the existing `window.KXT` registry, one file per group.
+- Portfolios, coin watchlists, price alerts, AI conversations and checklist progress are saved in the visitor's browser, because accounts stay closed until paid plans launch. The portfolio can be exported and imported as a JSON backup.
+- Price alerts run once a minute on any open explorer page and say plainly that they stop when every Krutez page is closed. Always-on alerts need accounts and a scheduled job.
+- The currency converter leaves out the naira (owner's decision) and shows the date of the daily reference rates; Bitcoin uses the live price.
+- The AI tools go through `/api/agent`, so the key never reaches the browser. The research assistant labels answers as general knowledge and gives no sources unless the paid service actually searched the web. The AI tools show "not switched on" until `GROQ_API_KEY` or `ANTHROPIC_API_KEY` is set.
+- PDFs are read in the browser with pdf.js; only the text needed for an answer is sent. Images become PDFs with pdf-lib in the browser. Office formats and scanned PDFs are not offered, because they cannot be handled reliably there.
+- The scientific calculator uses its own parser (`daily-lib.js`), never `eval` or `Function`.
+- Security Centre warnings come only from named, real sources: the OFAC sanctioned-address list, a public crypto phishing-site list, the website itself, public RDAP records and, with `SAFE_BROWSING_KEY`, Google Safe Browsing. No risk scores.
+- Images are loaded as `data:` URLs, because the content security policy allows `data:` images but not `blob:` ones. This also fixed photo upload in the QR check tool.

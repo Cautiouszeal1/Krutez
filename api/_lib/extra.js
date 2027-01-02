@@ -198,4 +198,4 @@ const nodes = async () => {
   return r.value;
 };
 
-module.exports = { lnurlp, timeMachine, reserves, nodes, topCountries, setRequester, setNodes, isPrivate, supplyAt, _cache: cache };
+module.exports = { lnurlp, timeMachine, reserves, nodes, topCountries, setRequester, setNodes, isPrivate, safeLookup, HOST, supplyAt, _cache: cache };

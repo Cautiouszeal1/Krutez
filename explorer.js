@@ -511,26 +511,32 @@
   async function toolsHome(token) {
     const card = (href, title, text) => h('a', { class: 'tool', href }, h('b', null, title), h('span', null, text));
     const X = window.KXT ? window.KXT.LIST : [];
-    show(h('h1', null, 'Bitcoin tools'), h('p', { class: 'sub' }, 'Free tools that work with live Bitcoin data. Nothing is stored on Krutez, and Krutez never asks for your keys or seed phrase.'),
-      h('h2', { class: 'grp' }, 'Send and receive'),
-      h('div', { class: 'tools' },
+    const pick = (...ids) => ids.map(id => { const x = X.find(y => y[0] === id); return x ? card('#/tools/' + x[0], x[1], x[2]) : null; }).filter(Boolean);
+    const sec = (id, title, sub, ...cards) => h('section', { class: 'tsec', id: 'tools-' + id }, h('h2', { class: 'grp' }, title), sub ? h('p', { class: 'sub' }, sub) : null, h('div', { class: 'tools' }, ...cards));
+    const aiNote = h('span', null, 'Answers, summaries and drafts. Daily limits apply. Krutez AI never gives financial advice.');
+    fetch('/api/agent').then(r => r.json()).then(j => { if (!j.ready) aiNote.append(' ', h('span', { class: 'tag wait' }, 'Not switched on yet')); }).catch(() => {});
+    const idx = [['bitcoin', 'Bitcoin'], ['markets', 'Markets and portfolio'], ['ai', 'AI'], ['daily', 'Everyday tools'], ['security', 'Security Centre'], ['learn', 'Learn']];
+    show(h('h1', null, 'Krutez tools'), h('p', { class: 'sub' }, 'Free tools for Bitcoin, crypto markets, everyday maths and staying safe. No sign-up. Anything you save stays in this browser, and Krutez never asks for your keys or seed phrase.'),
+      h('nav', { class: 'chips tindex', 'aria-label': 'Tool sections' }, idx.map(([id, t]) => h('a', { class: 'chip', href: '#/tools', onclick: e => { e.preventDefault(); const el = document.getElementById('tools-' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, t))),
+      sec('bitcoin', 'Bitcoin', 'Send, receive, track and plan with live Bitcoin data.',
+        card('#/', 'Bitcoin explorer', 'Search any transaction, address or block height.'),
         card('#/track', 'Track a payment', 'Did it arrive? How many confirmations? Is it stuck, and what can you do?'),
         card('#/request', 'Request a payment', 'Make a QR code and link for an exact amount, then watch it arrive.'),
         card('#/check', 'Before you send', 'Check the address, amount and fee before you press send.'),
-        X.filter(x => ['stuck', 'timing', 'lightning', 'lnaddr'].includes(x[0])).map(x => card('#/tools/' + x[0], x[1], x[2])),
-        card('#/tools/fees', 'Fee calculator', 'What sending costs right now, by wallet type, and a transaction ID from raw data.')),
-      h('h2', { class: 'grp' }, 'Keep your Bitcoin safe'),
-      h('div', { class: 'tools' }, X.filter(x => ['qr', 'health', 'message', 'backup'].includes(x[0])).map(x => card('#/tools/' + x[0], x[1], x[2]))),
-      h('h2', { class: 'grp' }, 'Markets'),
-      h('div', { class: 'tools' }, h('a', { class: 'tool', href: '/markets' }, h('b', null, 'Bitcoin markets'), h('span', null, 'Live price, candles, exchanges ranked by depth, futures and company holdings.')), h('a', { class: 'tool', href: '/markets#alerts' }, h('b', null, 'Price alerts'), h('span', null, 'An alert when Bitcoin crosses a price you choose.')), h('a', { class: 'tool', href: '/markets#widgets' }, h('b', null, 'Widgets for your website'), h('span', null, 'A live price, fee or market box for any site, in one line.'))),
-      X.filter(x => ['impact', 'reserves'].includes(x[0])).length ? h('div', { class: 'tools', style: 'margin-top:12px' }, X.filter(x => ['impact', 'reserves'].includes(x[0])).map(x => card('#/tools/' + x[0], x[1], x[2]))) : null,
-      h('h2', { class: 'grp' }, 'Watch and plan'),
-      h('div', { class: 'tools' }, X.filter(x => ['watch', 'clock', 'mining', 'convert'].includes(x[0])).map(x => card('#/tools/' + x[0], x[1], x[2])),
-        card('#/savings', 'Savings calculator', 'What saving a little every week or month would be worth today.'),
-        X.filter(x => ['time', 'bot'].includes(x[0])).map(x => card('#/tools/' + x[0], x[1], x[2])),
-        card('#/world/nodes', 'Bitcoin node map', 'Where the computers running Bitcoin are, by country, on the live globe.')),
-      h('h2', { class: 'grp' }, 'Learn'),
-      h('div', { class: 'tools' }, X.filter(x => ['learn'].includes(x[0])).map(x => card('#/tools/' + x[0], x[1], x[2]))),
+        ...pick('feeest', 'network', 'stuck', 'timing', 'lightning', 'lnaddr'),
+        card('#/savings', 'Bitcoin DCA calculator', 'What buying a fixed amount on a schedule would be worth, with average price and profit or loss.'),
+        ...pick('watch', 'clock', 'mining', 'convert', 'time', 'bot'),
+        card('#/world/nodes', 'Bitcoin node map', 'Where the computers running Bitcoin are, by country, on the live globe.'),
+        card('#/tools/fees', 'Transaction ID from raw data', 'Work out a transaction\u2019s ID on your device before you broadcast it.')),
+      sec('markets', 'Markets and portfolio', 'Live prices for the top coins, your holdings, a watchlist and alerts.',
+        ...pick('crypto', 'portfolio', 'coinwatch', 'alerts'),
+        h('a', { class: 'tool', href: '/markets' }, h('b', null, 'Bitcoin markets'), h('span', null, 'Live price, candles, exchanges ranked by depth, futures and company holdings.')),
+        ...pick('impact', 'reserves'),
+        h('a', { class: 'tool', href: '/markets#widgets' }, h('b', null, 'Widgets for your website'), h('span', null, 'A live price, fee or market box for any site, in one line.'))),
+      sec('ai', 'AI', aiNote, ...pick('assistant', 'pdf', 'research', 'write')),
+      sec('daily', 'Everyday tools', 'Free for everyone. They run on your device.', ...pick('currency', 'qrmake', 'password', 'percent', 'units', 'files', 'tz', 'calc', 'scical')),
+      sec('security', 'Security Centre', 'Check before you trust. Warnings come from real, named lists, never made-up scores.', ...pick('validate', 'risk', 'txrisk', 'site', 'qr', 'message', 'health', 'backup', 'checklist', 'scams')),
+      sec('learn', 'Learn', null, ...pick('learn')),
       h('h2', { class: 'grp' }, 'Coming in 2028 on paid plans'),
       h('p', { class: 'sub' }, 'On-chain tools planned for the Pro plan ($19 a month), with bulk versions on Business ($99 a month). Your own wallet signs every transaction. They are not available yet, and plans and prices may change before they open. Everything above stays free.'),
       h('div', { class: 'tools' }, (window.KXT ? window.KXT.SOON : []).map(([t, plan, text]) => h('div', { class: 'tool soon', 'aria-disabled': 'true' }, h('span', { class: 'soontag' }, 'Coming soon · ' + plan), h('b', null, t), h('span', null, text)))));
@@ -709,30 +715,32 @@
     if (token !== route.token) return;
     const P = hr.data.points, now = pr && pr.data.usd > 0 ? pr.data.usd : P[P.length - 1][1];
     const amtIn = h('input', { type: 'text', inputmode: 'decimal', value: '25', id: 'sa' }), freq = h('select', { id: 'sf' }, h('option', { value: 'w' }, 'every week'), h('option', { value: 'm', selected: true }, 'every month'));
-    const first = new Date(P[0][0] * 1000).toISOString().slice(0, 10), start = h('input', { type: 'date', id: 'sd', min: first, max: new Date().toISOString().slice(0, 10), value: new Date(Date.now() - 4 * 365.25 * 864e5).toISOString().slice(0, 10) });
+    const first = new Date(P[0][0] * 1000).toISOString().slice(0, 10), start = h('input', { type: 'date', id: 'sd', min: first, max: new Date().toISOString().slice(0, 10), value: new Date(Date.now() - 4 * 365.25 * 864e5).toISOString().slice(0, 10) }), stop = h('input', { type: 'date', id: 'se', min: first, max: new Date().toISOString().slice(0, 10), value: new Date().toISOString().slice(0, 10) });
     const out = h('div', { 'aria-live': 'polite' });
     const calc = () => {
-      const a = Number(amtIn.value.replace(/,/g, '')), t0 = Date.parse(start.value) / 1000;
+      const a = Number(amtIn.value.replace(/,/g, '')), t0 = Date.parse(start.value) / 1000, t1 = stop.value ? Math.min(Date.now() / 1000, Date.parse(stop.value) / 1000 + 86399) : Date.now() / 1000;
+      if (Number.isFinite(t0) && t1 < t0) { out.replaceChildren(h('p', { class: 'err' }, 'The end date must be after the start date.')); return; }
       if (!(a > 0 && a <= 1e7) || !Number.isFinite(t0)) { out.replaceChildren(h('p', { class: 'err' }, 'Type an amount and a start date.')); return; }
       let sats = 0n, spent = 0, buys = 0; const val = [], inv = [];
-      const d = new Date(Math.max(t0, P[0][0]) * 1000), end = Date.now() / 1000;
+      const d = new Date(Math.max(t0, P[0][0]) * 1000), end = t1, endNow = Date.now() / 1000 - end < 86400;
       while (d.getTime() / 1000 <= end) {
         const t = d.getTime() / 1000, p = priceAt(P, t);
         if (p) { sats += BigInt(Math.floor(a / p * 1e8)); spent += a; buys++; val.push([t, Number(sats) / 1e8 * p]); inv.push([t, spent]); }
         if (freq.value === 'w') d.setUTCDate(d.getUTCDate() + 7); else d.setUTCMonth(d.getUTCMonth() + 1);
       }
       if (!buys) { out.replaceChildren(h('p', { class: 'err' }, 'Pick an earlier start date.')); return; }
-      const worth = Number(sats) / 1e8 * now, gain = (worth - spent) / spent * 100;
-      const lumpP = priceAt(P, Math.max(t0, P[0][0])), lump = spent / lumpP * now;
+      const endP = endNow ? now : priceAt(P, end), worth = Number(sats) / 1e8 * endP, gain = (worth - spent) / spent * 100, avg = spent / (Number(sats) / 1e8);
+      const lumpP = priceAt(P, Math.max(t0, P[0][0])), lump = spent / lumpP * endP;
       val.push([end, worth]); inv.push([end, spent]);
-      out.replaceChildren(h('div', { class: 'grid' }, stat('You would have put in', '$' + Math.round(spent).toLocaleString('en-US'), buys + ' buys of $' + a.toLocaleString('en-US')), stat('Bitcoin bought', btcPlain(sats) + ' BTC', n(sats) + ' sats'), stat('Worth today', '$' + Math.round(worth).toLocaleString('en-US'), 'At $' + Math.round(now).toLocaleString('en-US') + ' per BTC'), stat(gain >= 0 ? 'Gain' : 'Loss', (gain >= 0 ? '+' : '') + gain.toFixed(gain > 1000 ? 0 : 1) + '%', (gain >= 0 ? '+$' : '-$') + Math.abs(Math.round(worth - spent)).toLocaleString('en-US'))),
+      out.replaceChildren(h('div', { class: 'grid' }, stat('You would have put in', '$' + Math.round(spent).toLocaleString('en-US'), buys + ' buys of $' + a.toLocaleString('en-US')), stat('Bitcoin bought', btcPlain(sats) + ' BTC', n(sats) + ' sats'), stat(endNow ? 'Worth today' : 'Worth on the end date', '$' + Math.round(worth).toLocaleString('en-US'), 'At $' + Math.round(endP).toLocaleString('en-US') + ' per BTC'), stat('Average price paid', '$' + Math.round(avg).toLocaleString('en-US'), 'per BTC, across all buys'), stat(gain >= 0 ? 'Gain' : 'Loss', (gain >= 0 ? '+' : '') + gain.toFixed(gain > 1000 ? 0 : 1) + '%', (gain >= 0 ? '+$' : '-$') + Math.abs(Math.round(worth - spent)).toLocaleString('en-US'))),
         h('section', { class: 'card' }, h('h2', null, 'Value over time'), h('p', { class: 'legend' }, h('i', { class: 'k1' }), ' Worth of your bitcoin  ', h('i', { class: 'k2' }), ' Money put in'), lineChart([{ points: inv, cls: 'inv' }, { points: val, cls: 'val' }], { label: 'Value of savings compared with money put in' }),
-          h('p', { class: 'sub' }, 'Putting the whole $' + Math.round(spent).toLocaleString('en-US') + ' in on the first day instead would be worth about $' + Math.round(lump).toLocaleString('en-US') + ' today.'),
+          h('p', { class: 'sub' }, 'Putting the whole $' + Math.round(spent).toLocaleString('en-US') + ' in on the first day instead would be worth about $' + Math.round(lump).toLocaleString('en-US') + (endNow ? ' today.' : ' on the end date.')),
           h('p', { class: 'sub' }, 'Each buy uses the latest price on or before its date: one price a day from ' + new Date(hr.data.dailyFrom * 1000).toLocaleDateString(undefined, { dateStyle: 'medium' }) + ', one a week before that. Fees and taxes are left out. Past prices do not predict future ones. Not financial advice.')));
     };
-    [amtIn, freq, start].forEach(e => e.addEventListener('input', calc));
-    show(h('a', { class: 'back', href: '#/tools' }, '← Tools'), h('h1', null, 'Savings calculator'), h('p', { class: 'sub' }, 'What buying a fixed amount of Bitcoin on a schedule would be worth today, using real past prices.'),
-      h('section', { class: 'card' }, h('div', { class: 'calc' }, h('label', null, 'Amount in USD', amtIn), h('label', null, 'How often', freq), h('label', null, 'Starting from', start))), out);
+    [amtIn, freq, start, stop].forEach(e => e.addEventListener('input', calc));
+    show(h('a', { class: 'back', href: '#/tools' }, '← Tools'), h('h1', null, 'Bitcoin DCA calculator'), h('p', { class: 'sub' }, 'Dollar-cost averaging: what buying a fixed amount of Bitcoin on a schedule would be worth, using real past prices.'),
+      h('section', { class: 'card' }, h('div', { class: 'calc' }, h('label', null, 'Amount in USD', amtIn), h('label', null, 'How often', freq), h('label', null, 'Starting from', start), h('label', null, 'Until', stop))), out,
+      h('details', { class: 'card howto' }, h('summary', null, 'How to use this tool'), h('p', null, 'Type how much you would buy each time, how often, and the dates. The result updates as you type.'), h('p', null, 'Average price paid = total put in ÷ bitcoin bought. Profit or loss compares that with the price on the end date (today\'s live price if the end date is today).'), h('p', null, 'Assumptions: no fees, no taxes, and each buy at the day\'s price. Past prices do not predict future ones.')));
     calc();
   }
 

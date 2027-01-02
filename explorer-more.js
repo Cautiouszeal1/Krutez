@@ -136,10 +136,13 @@
     const file = h('input', { type: 'file', accept: 'image/*', capture: 'environment', class: 'vh', 'aria-label': 'Choose a photo of a QR code' });
     file.addEventListener('change', () => {
       const f = file.files && file.files[0]; if (!f) return;
-      const img = new Image(), url = URL.createObjectURL(f);
-      img.onload = async () => { try { const v = await detectFrom(img); v ? done(v) : (status.textContent = 'No QR code found in that photo. Try a sharper, closer picture.'); } catch (e) { status.textContent = e.message; } URL.revokeObjectURL(url); };
-      img.onerror = () => { status.textContent = 'That file is not a picture Krutez can read.'; URL.revokeObjectURL(url); };
-      img.src = url; file.value = '';
+      // A data: URL, because the site's security policy allows data: images but not blob: ones.
+      const img = new Image(), fr = new FileReader();
+      img.onload = async () => { try { const v = await detectFrom(img); v ? done(v) : (status.textContent = 'No QR code found in that photo. Try a sharper, closer picture.'); } catch (e) { status.textContent = e.message; } };
+      img.onerror = () => { status.textContent = 'That file is not a picture Krutez can read.'; };
+      fr.onload = () => { img.src = fr.result; }; fr.onerror = () => { status.textContent = 'That file could not be read.'; };
+      if (f.size > 20 * 1048576) status.textContent = 'That picture is too large.'; else fr.readAsDataURL(f);
+      file.value = '';
     });
     const box = h('textarea', { rows: 3, class: 'mono field', placeholder: 'Or paste what the code says (an address, invoice or link)', spellcheck: 'false', 'aria-label': 'Text from a QR code' });
     box.addEventListener('input', () => { clearTimeout(box.t); box.t = setTimeout(() => { const v = box.value.trim(); v ? explain(K, classify(v), out, token).catch(e => out.replaceChildren(K.fail(e))) : out.replaceChildren(); }, 300); });
