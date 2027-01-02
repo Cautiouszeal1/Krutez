@@ -3,7 +3,8 @@
 //  - fx: daily reference exchange rates (no key needed), cached for an hour.
 //  - coins / coinSearch / coinChart: crypto market data (CoinGecko, attribution required by its free plan).
 //  - site: a website safety check. Krutez connects to the site itself over HTTPS (private networks blocked),
-//    reads the certificate and security headers, and looks up the domain's registration date in public RDAP.
+//    reads the certificate and security headers, and looks up the domain's registration date in public RDAP
+//    (the registry for each domain ending comes from the IANA RDAP directory).
 //    If SAFE_BROWSING_KEY is set, the address is also checked against Google Safe Browsing.
 // Provider names are not shown to visitors, except the CoinGecko credit its free plan requires.
 const https = require('https');
@@ -127,10 +128,23 @@ let probe = host => new Promise(ok => {
   req.on('error', e => { res.error = e.code === 'EBLOCKED' ? 'This address points to a private network, so Krutez will not contact it.' : e.code === 'ENOTFOUND' ? 'This domain does not exist in DNS.' : e.code === 'ECONNREFUSED' ? 'The site refuses HTTPS connections.' : 'The site could not be reached over HTTPS.'; res.notFound = e.code === 'ENOTFOUND'; ok(res); });
   req.end();
 });
+// Public registration data (RDAP). The IANA directory says which registry answers for each domain ending;
+// Krutez asks that registry directly. The directory is kept for a day.
+let rdapDir = null;
+const rdapBase = async tld => {
+  if (!rdapDir || Date.now() - rdapDir.at > 864e5) {
+    const r = await fetcher('https://data.iana.org/rdap/dns.json', { signal: AbortSignal.timeout(6000), headers: { accept: 'application/json' } });
+    if (!r.ok) throw new Error('rdap directory');
+    const j = await r.json(), map = new Map();
+    for (const [tlds, urls] of (Array.isArray(j.services) ? j.services : [])) { const u = (urls || []).find(x => /^https:\/\//.test(x)); if (u) for (const t of tlds || []) map.set(String(t).toLowerCase(), u.endsWith('/') ? u : u + '/'); }
+    rdapDir = { map, at: Date.now() };
+  }
+  return rdapDir.map.get(tld) || null;
+};
 let rdap = async domain => {
-  // Public registration data. rdap.org forwards to the registry that runs the domain's ending.
   try {
-    const r = await fetcher('https://rdap.org/domain/' + encodeURIComponent(domain), { signal: AbortSignal.timeout(7000), headers: { accept: 'application/rdap+json, application/json' }, redirect: 'follow' });
+    const base = await rdapBase(domain.split('.').pop()); if (!base) return null;
+    const r = await fetcher(base + 'domain/' + encodeURIComponent(domain), { signal: AbortSignal.timeout(7000), headers: { accept: 'application/rdap+json, application/json' }, redirect: 'follow' });
     if (!r.ok) return null;
     const j = await r.json(), ev = Array.isArray(j.events) ? j.events : [];
     const at = k => { const e = ev.find(x => x && x.eventAction === k); const t = e && Date.parse(e.eventDate); return Number.isFinite(t) ? new Date(t).toISOString() : null; };
